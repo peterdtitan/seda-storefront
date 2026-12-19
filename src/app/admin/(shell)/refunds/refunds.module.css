@@ -244,6 +244,83 @@
   color: var(--status-danger);
 }
 
+/* ---------- settling a stuck refund by hand ---------- */
+
+.closeToggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  font: var(--type-ui-label);
+  color: var(--text-link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.closeForm {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 6px;
+  padding: 14px;
+  background: var(--surface-sunken);
+  border-radius: 3px;
+}
+
+.closeHelp {
+  margin: 0;
+  max-width: 60ch;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.closeChoice {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.closeOption {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.closeOption input {
+  margin-top: 3px;
+}
+
+.closeActions {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.closeSubmit {
+  min-height: 44px;
+  padding: 0 18px;
+  font: var(--type-ui-label);
+  color: var(--action-primary-fg);
+  background: var(--action-primary-bg);
+  border: 0;
+  cursor: pointer;
+}
+
+.closeSubmit:disabled {
+  color: var(--action-disabled-fg);
+  background: var(--action-disabled-bg);
+  cursor: default;
+}
+
 @media (width >= 700px) {
   .tiles {
     grid-template-columns: repeat(4, 1fr);

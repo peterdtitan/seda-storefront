@@ -28,8 +28,8 @@ export function PanelError({
     <div className={s.panel} role="alert">
       <h1 className={s.title}>That did not go through</h1>
       <p className={s.body}>
-        Something failed on the way to the server. Nothing you had already saved is
-        affected, and trying again usually works.
+        Something failed on the way to the server. Nothing you had already saved is affected, and
+        trying again usually works.
       </p>
       <div className={s.actions}>
         <button type="button" className={s.retry} onClick={reset}>

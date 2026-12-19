@@ -30,11 +30,12 @@ export function StaffCard({ person, isYou }: { person: Row; isYou: boolean }) {
     status: "idle",
   });
 
-  // Three forms, one place to say what happened. Whichever last reported something
-  // wins, which is the one the person just pressed.
-  const message = [roleState, statusState, sessionState].find(
-    (state): state is Exclude<StaffState, { status: "idle" }> => state.status !== "idle",
-  );
+  // Three forms, one place to say what happened: the form pressed last. Each keeps its
+  // own result after it settles, so "first one with something to say" would keep
+  // showing "Saved." from the roles form after a Suspend that failed.
+  const [last, setLast] = useState<"roles" | "status" | "sessions" | null>(null);
+  const latest = last && { roles: roleState, status: statusState, sessions: sessionState }[last];
+  const message = latest && latest.status !== "idle" ? latest : null;
 
   return (
     <li className={s.person} data-status={person.status}>
@@ -75,7 +76,7 @@ export function StaffCard({ person, isYou }: { person: Row; isYou: boolean }) {
         </button>
 
         {person.sessions > 0 && (
-          <form action={endSessions}>
+          <form action={endSessions} onSubmit={() => setLast("sessions")}>
             <input type="hidden" name="userId" value={person.id} />
             <Pending label="Sign out everywhere" busy="Ending…" />
           </form>
@@ -83,7 +84,7 @@ export function StaffCard({ person, isYou }: { person: Row; isYou: boolean }) {
 
         {/* Suspending yourself would end your own session mid-click. */}
         {!isYou && (
-          <form action={changeStatus}>
+          <form action={changeStatus} onSubmit={() => setLast("status")}>
             <input type="hidden" name="userId" value={person.id} />
             <input
               type="hidden"
@@ -99,7 +100,7 @@ export function StaffCard({ person, isYou }: { person: Row; isYou: boolean }) {
       </div>
 
       {open && (
-        <form action={saveRoles} className={s.roleForm}>
+        <form action={saveRoles} className={s.roleForm} onSubmit={() => setLast("roles")}>
           <input type="hidden" name="userId" value={person.id} />
           <fieldset className={s.fieldset}>
             <legend className={s.legend}>What they can reach</legend>

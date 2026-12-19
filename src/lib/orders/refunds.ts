@@ -242,3 +242,56 @@ export async function recordRefundOutcome(input: {
   if (rows[0]) await settleOrderStatus(rows[0].reference);
   return rows.length > 0;
 }
+
+/**
+ * Settles a pending refund by hand, for the ones nothing else will settle: a request
+ * that timed out before Paystack answered, or a refund whose webhook never came.
+ *
+ * Someone has looked at the Paystack dashboard and says what happened there. Like the
+ * webhook, it only moves a row that is still pending, so it cannot undo an outcome the
+ * webhook recorded first, and the note says who decided and on what evidence.
+ */
+export async function closeRefundByHand(input: {
+  reference: string;
+  refundId: string;
+  outcome: "processed" | "failed";
+  note: string;
+  actor: { id: string; email: string };
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const db = requireSql();
+  const { reference, outcome, actor } = input;
+  const id = Number(input.refundId);
+  const note = input.note.trim().slice(0, 500);
+  if (!Number.isSafeInteger(id)) return { ok: false, message: "That refund does not exist." };
+
+  const closed = await db.begin(async (tx) => {
+    const [row] = await tx<{ orderId: string; amountKobo: string }[]>`
+      update refunds r set
+        status = ${outcome},
+        settled_at = ${outcome === "processed" ? tx`now()` : tx`null`},
+        error = ${outcome === "failed" ? `Closed by hand: ${note}` : tx`r.error`}
+      from orders o
+      where o.id = r.order_id and o.reference = ${reference}
+        and r.id = ${id} and r.status = 'pending'
+      returning r.order_id::text as "orderId", r.amount_kobo::text as "amountKobo"
+    `;
+    if (!row) return false;
+
+    await tx`
+      insert into order_events (order_id, actor_id, actor_email, kind, from_value, to_value, note)
+      values (${Number(row.orderId)}, ${Number(actor.id)}, ${actor.email}, 'refund_closed',
+              'pending', ${outcome}, ${`${Number(row.amountKobo) / 100} naira. ${note}`})
+    `;
+    return true;
+  });
+
+  if (!closed) {
+    return {
+      ok: false,
+      message: "That refund is no longer pending. Reload to see what settled it.",
+    };
+  }
+
+  await settleOrderStatus(reference);
+  return { ok: true };
+}
