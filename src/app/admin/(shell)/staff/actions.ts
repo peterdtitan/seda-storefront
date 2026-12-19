@@ -86,7 +86,7 @@ export async function signOutEverywhere(
 ): Promise<StaffState> {
   await requirePermission("staff.manage");
 
-  const killed = await endSessionsFor(String(formData.get("userId") ?? ""));
+  const killed = await endSessionsFor(String(formData.get("userId") ?? ""), "staff");
   invalidate(TAGS.staff);
   revalidatePath("/admin/staff");
   return {

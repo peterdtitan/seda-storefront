@@ -3,9 +3,20 @@ import Resend from "next-auth/providers/resend";
 
 import { neonAdapter } from "@/lib/auth/adapter";
 import { sendMagicLink } from "@/lib/auth/email";
-import { findUserByEmail, markSignedIn, type Role, type Tier } from "@/lib/auth/store";
+import {
+  findUserByEmail,
+  markSignedIn,
+  recentLinkRequests,
+  type Role,
+  type Tier,
+} from "@/lib/auth/store";
 
 const LINK_MINUTES = 15;
+
+/** The form is public and sends an email to whatever staff address is typed into it.
+ * Past this many in one window, further requests are dropped without saying so — the
+ * page reads the same either way, so it reveals nothing about the address. */
+const LINKS_PER_WINDOW = 5;
 
 declare module "next-auth/adapters" {
   interface AdapterUser {
@@ -59,6 +70,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // the signIn callback below refuses it even if the token were guessed.
         const user = await findUserByEmail(identifier);
         if (!user || user.status === "suspended") return;
+
+        if ((await recentLinkRequests(identifier, LINK_MINUTES)) > LINKS_PER_WINDOW) {
+          console.warn("[auth] sign-in link throttled", { userId: user.id });
+          return;
+        }
 
         await sendMagicLink({ email: identifier, url, expiresMinutes: LINK_MINUTES });
       },

@@ -43,7 +43,7 @@ export function RefundForm({
           type="number"
           min="1"
           max={maxNaira}
-          step="1"
+          step="0.01"
           defaultValue={maxNaira}
           required
           className={s.input}

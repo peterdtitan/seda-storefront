@@ -15,9 +15,19 @@ export type InitialiseResult =
 
 type PaystackEnvelope<T> = { status: boolean; message: string; data: T };
 
-async function call<T>(path: string, init?: RequestInit): Promise<PaystackEnvelope<T> | null> {
+/** What came back, with "they said no" kept apart from "we never heard".
+ *
+ * For a read the two are the same. For a refund they are not: a timeout after Paystack
+ * accepted the request means the money is already on its way back, and treating that
+ * as a refusal frees the amount to be refunded a second time. */
+type Outcome<T> =
+  | { kind: "answered"; ok: boolean; status: number; body: PaystackEnvelope<T> | null }
+  | { kind: "unreachable" };
+
+async function send<T>(path: string, init?: RequestInit): Promise<Outcome<T>> {
+  let response: Response;
   try {
-    const response = await fetch(`${BASE}${path}`, {
+    response = await fetch(`${BASE}${path}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${secretKey}`,
@@ -25,18 +35,29 @@ async function call<T>(path: string, init?: RequestInit): Promise<PaystackEnvelo
         ...init?.headers,
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
     });
-
-    const body = (await response.json()) as PaystackEnvelope<T>;
-    if (!response.ok) {
-      console.error("[paystack] request failed", { path, status: response.status, body });
-      return null;
-    }
-    return body;
   } catch (error) {
     console.error("[paystack] request threw", { path, error });
-    return null;
+    return { kind: "unreachable" };
   }
+
+  let body: PaystackEnvelope<T> | null = null;
+  try {
+    body = (await response.json()) as PaystackEnvelope<T>;
+  } catch {
+    // A gateway error page, say. The status code still says whether it was refused.
+  }
+
+  if (!response.ok) {
+    console.error("[paystack] request failed", { path, status: response.status, body });
+  }
+  return { kind: "answered", ok: response.ok, status: response.status, body };
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<PaystackEnvelope<T> | null> {
+  const outcome = await send<T>(path, init);
+  return outcome.kind === "answered" && outcome.ok ? outcome.body : null;
 }
 
 export async function initialiseTransaction(input: {
@@ -118,7 +139,10 @@ export async function verifyTransaction(reference: string): Promise<VerifiedTran
 
 export type RefundResult =
   | { ok: true; providerId: string; status: string; amountKobo: number }
-  | { ok: false; message: string };
+  /** Paystack answered and refused. Nothing moved. */
+  | { ok: false; definite: true; message: string }
+  /** No answer, or a server error. The refund may or may not exist on their side. */
+  | { ok: false; definite: false; message: string };
 
 /** Paystack refunds by transaction reference. Omitting the amount refunds the lot;
  * passing one refunds part of it, and they refuse anything over what was collected. */
@@ -127,9 +151,11 @@ export async function refundTransaction(input: {
   amountKobo?: number;
   merchantNote: string;
 }): Promise<RefundResult> {
-  if (!isPaystackConfigured) return { ok: false, message: "Paystack is not set up." };
+  if (!isPaystackConfigured) {
+    return { ok: false, definite: true, message: "Paystack is not set up." };
+  }
 
-  const body = await call<{ id: number | string; status: string; amount: number }>("/refund", {
+  const outcome = await send<{ id: number | string; status: string; amount: number }>("/refund", {
     method: "POST",
     body: JSON.stringify({
       transaction: input.reference,
@@ -138,8 +164,23 @@ export async function refundTransaction(input: {
     }),
   });
 
-  if (!body?.status || !body.data) {
-    return { ok: false, message: body?.message ?? "Paystack would not take the refund." };
+  // Unreachable, or a 5xx: Paystack may have taken it before falling over.
+  if (outcome.kind === "unreachable" || outcome.status >= 500) {
+    return {
+      ok: false,
+      definite: false,
+      message:
+        "The payment provider did not confirm the refund. It may still go through — check the Paystack dashboard before trying again.",
+    };
+  }
+
+  const body = outcome.body;
+  if (!outcome.ok || !body?.status || !body.data) {
+    return {
+      ok: false,
+      definite: true,
+      message: body?.message ?? "Paystack would not take the refund.",
+    };
   }
 
   return {

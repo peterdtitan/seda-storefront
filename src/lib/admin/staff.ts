@@ -100,15 +100,17 @@ export async function setRoles(input: {
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   const db = requireSql();
 
-  const [target] = await db<{ tier: string }[]>`
-    select tier from admin_users where id = ${Number(input.userId)}
+  const [target] = await db<{ tier: string; owner: boolean }[]>`
+    select u.tier,
+           exists (select 1 from admin_roles r where r.user_id = u.id and r.role = 'owner') as owner
+    from admin_users u where u.id = ${Number(input.userId)}
   `;
   if (!target) return { ok: false, message: "No such account." };
   if (target.tier !== "staff") return { ok: false, message: "That account is not staff." };
 
   // Removing the last owner locks everyone out of inviting anybody, and there is no
-  // screen left that could put it back.
-  if (!input.roles.includes("owner")) {
+  // screen left that could put it back. Only asked when an owner is losing the role.
+  if (target.owner && !input.roles.includes("owner")) {
     const [{ owners }] = await db<{ owners: string }[]>`
       select count(*) as owners from admin_roles r
       join admin_users u on u.id = r.user_id
@@ -144,7 +146,18 @@ export async function setStatus(input: {
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   const db = requireSql();
 
-  if (input.status === "suspended") {
+  // The shop admin only ever acts on staff. A superuser id is a sequential integer, so
+  // without this an owner could post one by hand and sign the superuser out.
+  const [target] = await db<{ tier: string; owner: boolean }[]>`
+    select u.tier,
+           exists (select 1 from admin_roles r where r.user_id = u.id and r.role = 'owner') as owner
+    from admin_users u where u.id = ${Number(input.userId)}
+  `;
+  if (!target || target.tier !== "staff") return { ok: false, message: "No such account." };
+
+  // Only matters when the person being suspended is an owner. Checked for everyone, it
+  // blocked suspending anybody at all on a shop whose only owner is a superuser.
+  if (input.status === "suspended" && target.owner) {
     const [{ owners }] = await db<{ owners: string }[]>`
       select count(*) as owners from admin_roles r
       join admin_users u on u.id = r.user_id
@@ -170,10 +183,16 @@ export async function setStatus(input: {
   return { ok: true };
 }
 
-export async function endSessionsFor(userId: string) {
+/** Signs someone out everywhere. The shop admin passes tier "staff" so it cannot reach
+ * a superuser's sessions; the superuser surface passes nothing and reaches everyone. */
+export async function endSessionsFor(userId: string, onlyTier?: "staff") {
   const db = requireSql();
   const rows = await db<{ token_hash: string }[]>`
-    delete from admin_sessions where user_id = ${Number(userId)} returning token_hash
+    delete from admin_sessions s
+    using admin_users u
+    where u.id = s.user_id and s.user_id = ${Number(userId)}
+      ${onlyTier ? db`and u.tier = ${onlyTier}` : db``}
+    returning s.token_hash
   `;
   return rows.length;
 }

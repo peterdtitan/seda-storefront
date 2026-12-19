@@ -61,7 +61,7 @@ try {
     process.exit(0);
   }
 
-  const email = argv.find((a) => a.includes("@"));
+  const email = argv.find((a) => a.includes("@"))?.trim().toLowerCase();
   if (!email) {
     console.error("Give an email address. See the header of this file for examples.");
     process.exit(1);
@@ -82,7 +82,9 @@ try {
     values (${email}, ${name}, ${tier}, 'invited')
     on conflict (email) do update
       set name = coalesce(excluded.name, admin_users.name),
-          tier = excluded.tier,
+          -- Promotes with --superuser, never demotes: re-running this to add a role
+          -- must not quietly turn a superuser back into staff.
+          tier = case when excluded.tier = 'superuser' then 'superuser' else admin_users.tier end,
           status = case when admin_users.status = 'suspended' then 'invited'
                         else admin_users.status end
     returning id, email, tier, status`;

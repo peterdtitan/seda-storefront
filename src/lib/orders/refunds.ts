@@ -78,28 +78,48 @@ export async function requestRefund(input: {
   const db = requireSql();
   const { reference, amountKobo, reason, actor } = input;
 
-  const [order] = await db<{ id: string; status: string; total_kobo: string }[]>`
-    select id, status, total_kobo from orders where reference = ${reference}
-  `;
-  if (!order) return { ok: false, message: "That order does not exist." };
-  if (order.status !== "paid" && order.status !== "refunded") {
-    return {
-      ok: false,
-      message: `Only a paid order can be refunded. This one is ${order.status}.`,
-    };
+  if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
+    return { ok: false, message: "Give an amount in naira." };
   }
 
-  const left = await refundableKobo(reference);
-  if (left <= 0) return { ok: false, message: "Nothing left to refund on this order." };
-  if (amountKobo > left) {
-    return { ok: false, message: `Only ${left / 100} naira is still refundable.` };
-  }
+  // Check and claim in one transaction, holding the order row. Without the lock two
+  // people refunding at once both read the same balance, both pass, and between them
+  // return more than the customer paid.
+  const claim = await db.begin(async (tx) => {
+    const [order] = await tx<{ id: string; status: string; total_kobo: string }[]>`
+      select id, status, total_kobo from orders where reference = ${reference}
+      for update
+    `;
+    if (!order) return { ok: false as const, message: "That order does not exist." };
+    if (order.status !== "paid" && order.status !== "refunded") {
+      return {
+        ok: false as const,
+        message: `Only a paid order can be refunded. This one is ${order.status}.`,
+      };
+    }
 
-  const [refund] = await db<{ id: string }[]>`
-    insert into refunds (order_id, amount_kobo, reason, requested_by, requested_email)
-    values (${Number(order.id)}, ${amountKobo}, ${reason}, ${Number(actor.id)}, ${actor.email})
-    returning id
-  `;
+    const [{ committed }] = await tx<{ committed: string }[]>`
+      select coalesce(sum(amount_kobo), 0) as committed from refunds
+      where order_id = ${Number(order.id)} and status in ('pending', 'processed')
+    `;
+    const left = Math.max(0, Number(order.total_kobo) - Number(committed));
+    if (left <= 0) return { ok: false as const, message: "Nothing left to refund on this order." };
+    if (amountKobo > left) {
+      return { ok: false as const, message: `Only ${left / 100} naira is still refundable.` };
+    }
+
+    const [refund] = await tx<{ id: string }[]>`
+      insert into refunds (order_id, amount_kobo, reason, requested_by, requested_email)
+      values (${Number(order.id)}, ${amountKobo}, ${reason.slice(0, 500)}, ${Number(actor.id)},
+              ${actor.email})
+      returning id
+    `;
+    return { ok: true as const, orderId: order.id, refundId: refund.id };
+  });
+
+  if (!claim.ok) return claim;
+  const order = { id: claim.orderId };
+  const refund = { id: claim.refundId };
 
   const result = await refundTransaction({
     reference,
@@ -109,11 +129,29 @@ export async function requestRefund(input: {
     merchantNote: reason,
   });
 
-  if (!result.ok) {
+  if (!result.ok && result.definite) {
     await db`
       update refunds set status = 'failed', error = ${result.message.slice(0, 500)}
       where id = ${Number(refund.id)}
     `;
+    return { ok: false, message: result.message };
+  }
+
+  if (!result.ok) {
+    // Left pending, so its amount stays spoken for. If Paystack did take it, the
+    // refund webhook finds this row by transaction and amount and settles it; if it
+    // did not, someone marks it failed by hand after checking the dashboard. Either
+    // is better than freeing the amount and refunding the customer twice.
+    await db`
+      update refunds set error = ${result.message.slice(0, 500)}
+      where id = ${Number(refund.id)}
+    `;
+    await db`
+      insert into order_events (order_id, actor_id, actor_email, kind, to_value, note)
+      values (${Number(order.id)}, ${Number(actor.id)}, ${actor.email}, 'refund_unconfirmed',
+              ${String(amountKobo)}, ${reason.slice(0, 500)})
+    `;
+    await settleOrderStatus(reference);
     return { ok: false, message: result.message };
   }
 
@@ -132,34 +170,72 @@ export async function requestRefund(input: {
   return { ok: true, refundId: refund.id };
 }
 
-/** Marks the order refunded only once everything paid has been returned. A partial
- * refund leaves it paid, because it still is. */
+/** Marks the order refunded once everything paid is refunded or on its way back, so a
+ * fully refunded order leaves the fulfilment queue straight away rather than days later
+ * when Paystack confirms. A partial refund leaves it paid, because it still is.
+ *
+ * It also runs the other way. A refund that later fails frees its amount, and the
+ * order goes back to paid — otherwise it would sit at "refunded" over a customer who
+ * never got the money. */
 export async function settleOrderStatus(reference: string) {
   const db = requireSql();
-  const left = await refundableKobo(reference);
-  if (left > 0) return;
   await db`
-    update orders set status = 'refunded'
-    where reference = ${reference} and status = 'paid'
+    update orders o set status = case
+        when o.total_kobo <= coalesce((
+          select sum(r.amount_kobo) from refunds r
+          where r.order_id = o.id and r.status in ('pending', 'processed')), 0)
+        then 'refunded' else 'paid' end
+    where o.reference = ${reference} and o.status in ('paid', 'refunded')
   `;
 }
 
 /** Applied from the Paystack webhook, which is the only thing that knows whether the
- * money actually went back. */
+ * money actually went back.
+ *
+ * Only pending rows move, so a late or replayed refund.failed cannot undo a refund
+ * that was already processed. The row is found by Paystack's refund id when the event
+ * carries one, otherwise by transaction and amount — which is also how a refund whose
+ * request timed out, and so never learned its id, gets settled. */
 export async function recordRefundOutcome(input: {
-  providerId: string;
+  providerId: string | null;
+  transactionReference: string | null;
+  amountKobo: number | null;
   status: "processed" | "failed";
   raw: unknown;
 }) {
   const db = requireSql();
+
+  const [target] = input.providerId
+    ? await db<{ id: string }[]>`
+        select id::text from refunds
+        where provider_id = ${input.providerId} and status = 'pending'
+      `
+    : [];
+
+  const [fallback] =
+    !target && input.transactionReference && input.amountKobo
+      ? await db<{ id: string }[]>`
+          select r.id::text from refunds r join orders o on o.id = r.order_id
+          where o.reference = ${input.transactionReference}
+            and r.amount_kobo = ${input.amountKobo}
+            and r.status = 'pending'
+          order by r.requested_at
+          limit 1
+        `
+      : [];
+
+  const id = target?.id ?? fallback?.id;
+  if (!id) return false;
+
   const rows = await db<{ reference: string }[]>`
     update refunds r set
       status = ${input.status},
       provider_status = ${input.status},
+      provider_id = coalesce(r.provider_id, ${input.providerId}),
       settled_at = ${input.status === "processed" ? db`now()` : db`null`},
       raw = ${db.json(input.raw as never)}
     from orders o
-    where o.id = r.order_id and r.provider_id = ${input.providerId}
+    where o.id = r.order_id and r.id = ${Number(id)} and r.status = 'pending'
     returning o.reference
   `;
 

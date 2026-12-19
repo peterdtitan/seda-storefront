@@ -14,8 +14,9 @@ import { currentActor, type Actor } from "./permissions";
 export async function requireSuperuser(): Promise<Actor> {
   const actor = await currentActor();
   if (!actor) redirect("/admin/sign-in");
-  // A 404 rather than a refusal: an owner poking at /superuser learns nothing about
-  // whether the surface exists.
+  // Sent to the same no-access screen as any other missing permission. A redirect
+  // rather than a 404 because this guard also runs inside server actions, where
+  // notFound() has no page to render.
   if (actor.tier !== "superuser") redirect("/admin/no-access?need=superuser");
   return actor;
 }
