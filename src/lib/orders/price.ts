@@ -42,8 +42,19 @@ export async function priceCart(cart: Cart): Promise<PricedCart> {
     return { ok: false, reason: "empty", message: "Your bag is empty." };
   }
 
+  // The same garment can sit on two lines (added twice from different pages). Each
+  // line alone may fit the stock while together they do not, so they are checked and
+  // charged as one.
+  const merged = new Map<string, Cart[number]>();
+  for (const line of cart) {
+    const key = `${line.productSlug}\u0000${line.colourSlug}\u0000${line.size}`;
+    const seen = merged.get(key);
+    merged.set(key, seen ? { ...seen, quantity: seen.quantity + line.quantity } : { ...line });
+  }
+
   const slugs = [...new Set(cart.map((line) => line.productSlug))];
-  const products = await sanityFetch<Product[]>(BAG_QUERY, { slugs });
+  // Live, not the CDN: this decides what the shopper is charged.
+  const products = await sanityFetch<Product[]>(BAG_QUERY, { slugs }, { live: true });
 
   if (!products) {
     return {
@@ -55,9 +66,23 @@ export async function priceCart(cart: Cart): Promise<PricedCart> {
 
   const lines: PricedLine[] = [];
 
-  for (const line of cart) {
+  for (const line of merged.values()) {
     const product = products.find((p) => p.slug === line.productSlug);
     const colourway = product?.colourways?.find((c) => c.slug === line.colourSlug);
+    // A price that is missing, zero or fractional is a CMS slip, not a sale: charging
+    // it would give the garment away or fail at Paystack after the order is written.
+    const priced = Number.isSafeInteger(product?.priceKobo) && (product?.priceKobo ?? 0) > 0;
+    if (product && colourway && !priced) {
+      console.error("[checkout] product has no usable price", {
+        slug: product.slug,
+        priceKobo: product.priceKobo,
+      });
+      return {
+        ok: false,
+        reason: "unavailable",
+        message: `${product.name} cannot be bought online right now. Email us and we will sort it out.`,
+      };
+    }
     if (!product || !colourway) {
       return {
         ok: false,

@@ -104,7 +104,7 @@ async function readRecentPayments(limit = 40): Promise<PaymentRow[]> {
 }
 
 export type Concern = {
-  kind: "stuck_pending" | "no_webhook" | "stock_error";
+  kind: "mismatch" | "stuck_pending" | "no_webhook" | "stock_error";
   reference: string;
   name: string;
   totalKobo: number;
@@ -148,6 +148,15 @@ async function readConcerns(): Promise<Concern[]> {
     from orders o
     where o.status = 'paid'
       and not exists (select 1 from paystack_events e where e.reference = o.reference)
+
+    union all
+
+    -- Paystack confirmed money that does not match the order (amount or currency).
+    -- Never fulfilled automatically, so it waits here until a person looks.
+    select 'mismatch', o.reference, o.name, o.total_kobo, o.placed_at, e.note
+    from orders o
+    join order_events e on e.order_id = o.id and e.kind = 'payment_mismatch'
+    where o.status not in ('paid', 'refunded')
 
     union all
 

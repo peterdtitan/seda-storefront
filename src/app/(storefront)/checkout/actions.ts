@@ -7,8 +7,22 @@ import { CART_COOKIE, parseCart } from "@/lib/cart/types";
 import { priceCart } from "@/lib/orders/price";
 import { createPendingOrder, newReference } from "@/lib/orders/store";
 import { initialiseTransaction, isPaystackConfigured } from "@/lib/paystack/client";
+import { isProductionSite, siteOrigin } from "@/lib/site";
 
 export type CheckoutState = { status: "idle" } | { status: "error"; message: string };
+
+/** Where Paystack sends the shopper back to. The configured site origin in production,
+ * never a request header: Host is client-supplied, and a forged one would point the
+ * return trip (and the shopper) at another site. Previews and local runs have no
+ * fixed origin (and share production's variables), so there the request's own host
+ * is used. */
+async function shopOrigin(): Promise<string> {
+  if (isProductionSite && process.env.NEXT_PUBLIC_SITE_URL?.trim()) return siteOrigin;
+  const head = await headers();
+  const host = head.get("x-forwarded-host") ?? head.get("host") ?? "localhost:3000";
+  const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -76,15 +90,11 @@ export async function startCheckout(
     };
   }
 
-  const head = await headers();
-  const host = head.get("x-forwarded-host") ?? head.get("host") ?? "localhost:3000";
-  const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-
   const result = await initialiseTransaction({
     email,
     amountKobo: priced.totalKobo,
     reference,
-    callbackUrl: `${proto}://${host}/checkout/callback`,
+    callbackUrl: `${await shopOrigin()}/checkout/callback`,
     metadata: {
       reference,
       customer_name: name,
