@@ -57,10 +57,10 @@ async function readSummary(): Promise<Summary> {
         as "awaitingFulfilment",
       count(*) filter (where fulfilment_status = 'out_for_delivery')
         as "outForDelivery",
-      count(*) filter (where status = 'paid' and paid_at >= date_trunc('day', now()))
+      count(*) filter (where status = 'paid' and paid_at >= date_trunc('day', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos')
         as "paidToday",
       coalesce(sum(total_kobo) filter
-        (where status = 'paid' and paid_at >= date_trunc('day', now())), 0)
+        (where status = 'paid' and paid_at >= date_trunc('day', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos'), 0)
         as "revenueTodayKobo",
       count(*) filter (where status = 'paid' and paid_at >= now() - interval '7 days')
         as "paidWeek",
