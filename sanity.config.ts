@@ -8,7 +8,7 @@
  * Under /admin rather than at its own top-level path so it inherits the panel's
  * session gate and its nav, and so it disappears along with the rest of the admin on
  * the shop's hostname. The basePath has to match the route or Studio's own links
- * point somewhere the middleware will not serve.
+ * point somewhere the proxy (src/proxy.ts) will not serve.
  */
 
 import { visionTool } from "@sanity/vision";

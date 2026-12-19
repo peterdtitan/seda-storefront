@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The gate. Auth.js keeps sessions in Postgres, which the Edge runtime cannot reach,
- * so middleware does hostname routing only and the check lives here — one place, on
+ * so the proxy (src/proxy.ts) does hostname routing only and the check lives here — one place, on
  * the server, for every page inside the group.
  */
 export default async function ShellLayout({ children }: { children: React.ReactNode }) {
