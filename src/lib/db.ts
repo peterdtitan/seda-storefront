@@ -6,6 +6,25 @@ const connectionString = process.env.DATABASE_URL ?? "";
 
 export const isDatabaseConfigured = connectionString.length > 0;
 
+/**
+ * Whether DATABASE_URL points at Neon's connection pooler (the "-pooler" host).
+ *
+ * Every serverless instance opens its own connections, and a busy hour can mean dozens
+ * of instances. The direct endpoint caps at around a hundred connections on the free
+ * tier; the pooler takes thousands and hands them out per transaction. prepare:false
+ * below is what makes this client safe behind it.
+ */
+export const databaseEndpoint: "pooled" | "direct" | "other" | "none" = (() => {
+  if (!connectionString) return "none";
+  try {
+    const host = new URL(connectionString).hostname;
+    if (!host.endsWith(".neon.tech")) return "other";
+    return host.includes("-pooler.") ? "pooled" : "direct";
+  } catch {
+    return "other";
+  }
+})();
+
 /** One pool for the whole app. Null when DATABASE_URL is unset, so a missing
  * database never fails a build — callers decide whether that is survivable. */
 export const sql = isDatabaseConfigured
