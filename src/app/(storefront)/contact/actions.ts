@@ -1,10 +1,45 @@
 "use server";
 
+import { after } from "next/server";
 import { headers } from "next/headers";
 
+import { escapeHtml, shell } from "@/lib/email/layout";
+import { isEmailConfigured, sendEmail } from "@/lib/email/send";
 import { STUDIO } from "@/lib/studio";
 
 import { sql } from "@/lib/analytics/db";
+
+/** From one address in an hour. A follow-up ("forgot to say my size") is normal; a
+ * fourth is someone or something leaning on the button. */
+const PER_SENDER_HOURLY = 3;
+/** From everyone in an hour, so a script cannot fill the free database. */
+const HOURLY_CEILING = 60;
+
+/** Tells the studio a message is waiting, with Reply going straight to the customer.
+ * The inbox in the admin is the record; this is the nudge to go and look. */
+async function notifyStudio(input: { name: string; email: string; message: string }) {
+  if (!isEmailConfigured) return;
+  const name = escapeHtml(input.name);
+  const body = escapeHtml(input.message).replace(/\n/g, "<br>");
+  try {
+    await sendEmail({
+      to: STUDIO.email,
+      replyTo: input.email,
+      subject: `New message from ${input.name.replace(/[\r\n]+/g, " ").slice(0, 60)}`,
+      html: shell({
+        heading: "A message through the site",
+        body:
+          `<p style="margin:0 0 12px;"><strong>${name}</strong> &lt;${escapeHtml(input.email)}&gt; wrote:</p>` +
+          `<p style="margin:0;">${body}</p>`,
+        footnote:
+          "Reply to this email to answer them directly. Mark it answered under Messages in the admin.",
+      }),
+      text: `${input.name} <${input.email}> wrote:\n\n${input.message}\n\nReply to this email to answer them.`,
+    });
+  } catch (error) {
+    console.error("[contact] studio notification failed", error);
+  }
+}
 
 export type ContactState =
   | { status: "idle" }
@@ -17,7 +52,9 @@ export async function submitContactRequest(
   _previous: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  const name = String(formData.get("name") ?? "").trim();
+  const name = String(formData.get("name") ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
   const email = String(formData.get("email") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
 
@@ -51,6 +88,27 @@ export async function submitContactRequest(
   }
 
   try {
+    const [load] = await sql<{ sender: string; everyone: string }[]>`
+      select count(*) filter (where lower(email) = lower(${email})) as sender,
+             count(*) as everyone
+      from contact_requests
+      where received_at >= now() - interval '1 hour'
+    `;
+    if (Number(load?.sender ?? 0) >= PER_SENDER_HOURLY) {
+      return {
+        status: "error",
+        message: "We already have your messages and will reply soon. Email us if it is urgent.",
+        fields,
+      };
+    }
+    if (Number(load?.everyone ?? 0) >= HOURLY_CEILING) {
+      return {
+        status: "error",
+        message: `We are getting a lot of messages right now. Email ${STUDIO.email} and we will reply.`,
+        fields,
+      };
+    }
+
     const head = await headers();
     await sql`
       insert into contact_requests (name, email, message, country, user_agent)
@@ -62,6 +120,8 @@ export async function submitContactRequest(
         ${head.get("user-agent")?.slice(0, 512) ?? null}
       )
     `;
+    // After the response: the shopper should not wait on a mail provider.
+    after(() => notifyStudio({ name, email, message }));
     return { status: "sent" };
   } catch (error) {
     console.error("[contact] insert failed", error);

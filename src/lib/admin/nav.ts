@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { href: "/admin/payouts", label: "Payouts", roles: [] },
   { href: "/admin/staff", label: "Staff", roles: [] },
   { href: "/admin/catalogue", label: "Catalogue", roles: ["content"] },
+  { href: "/admin/messages", label: "Messages", roles: ["refunds", "delivery", "content"] },
 
   // Sanity's own interface, kept as the way out of anything the catalogue editor
   // cannot express. It needs a seat on the Sanity project as well as an account here,

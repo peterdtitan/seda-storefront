@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { currentActor } from "@/lib/auth/permissions";
 import { recentOrders, summary } from "@/lib/admin/dashboard";
+import { unreadMessages } from "@/lib/admin/messages";
 import { formatNaira } from "@/lib/money";
 import { shortDate } from "@/lib/admin/when";
 import { PanelSkeleton, TileSkeleton } from "@/components/admin/Loading";
@@ -143,6 +144,20 @@ async function Recent() {
   );
 }
 
+/** A customer waiting on an answer is a decision for today, like an order to pack. */
+async function MessagesFlag() {
+  const unread = await unreadMessages();
+  if (unread === 0) return null;
+  return (
+    <ul className={s.flags}>
+      <li className={s.flag}>
+        <strong>{unread}</strong> new {unread === 1 ? "message" : "messages"} from customers.{" "}
+        <Link href="/admin/messages">Read and reply</Link>.
+      </li>
+    </ul>
+  );
+}
+
 export default async function DashboardPage() {
   const actor = await currentActor();
   const canSeeOrders = actor?.can("orders.read") ?? false;
@@ -160,6 +175,12 @@ export default async function DashboardPage() {
           Orders, customers and takings are gated like they are on every other screen.
           This page is open to the whole team, and someone with only the content role
           has no business seeing who bought what or what the shop made this week. */}
+      {actor?.can("messages.handle") && (
+        <Suspense fallback={null}>
+          <MessagesFlag />
+        </Suspense>
+      )}
+
       {canSeeOrders ? (
         <>
           <Suspense fallback={<TileSkeleton />}>

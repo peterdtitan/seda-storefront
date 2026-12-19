@@ -456,6 +456,42 @@ export function tourFor(who: Who): TourStep[] {
     });
   }
 
+  /* ---------- messages ---------- */
+
+  if ((can("messages.handle") || can("audience.read")) && has("/admin/messages")) {
+    const section = "Messages";
+    steps.push({
+      id: "messages",
+      section,
+      target: "nav:/admin/messages",
+      title: "Messages",
+      body: can("messages.handle")
+        ? "What customers send from the contact page, and the newsletter list."
+        : "Who has joined the newsletter from the shop's footer.",
+      click: { href: "/admin/messages", prompt: "Click Messages to open it." },
+    });
+    if (can("messages.handle")) {
+      steps.push({
+        id: "messages-open",
+        section,
+        path: "/admin/messages",
+        target: "messages-open",
+        title: "Waiting for a reply",
+        body: "Each message is also emailed to the studio. Reply by email, then mark it answered here so the rest of the team knows it is handled. Any orders from the same address are linked underneath.",
+      });
+    }
+    if (can("audience.read")) {
+      steps.push({
+        id: "messages-newsletter",
+        section,
+        path: "/admin/messages",
+        target: "messages-newsletter",
+        title: "The newsletter list",
+        body: "Everyone who signed up in the footer. Download it as a spreadsheet to import into whatever sends the newsletter, and remove anyone who asks to leave.",
+      });
+    }
+  }
+
   /* ---------- staff ---------- */
 
   if (can("staff.manage") && has("/admin/staff")) {

@@ -84,6 +84,26 @@
   min-height: 0;
 }
 
+.signupDone,
+.signupError {
+  margin: 14px 0 0;
+  font: var(--type-body-sm);
+  color: var(--seda-cream);
+}
+
+.signupError {
+  margin-top: 8px;
+  color: var(--seda-rose);
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .bottom {
   display: flex;
   justify-content: space-between;
