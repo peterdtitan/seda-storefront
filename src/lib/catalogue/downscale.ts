@@ -15,6 +15,11 @@ import { UPLOAD_MAX_BYTES } from "./limits";
 
 const LONG_EDGE = 2400;
 
+/** What the shop can serve as-is. Anything else — HEIC/HEIF off an iPhone or a Mac's
+ * Photos library, chiefly — is re-encoded here when the browser can decode it (Safari
+ * can), whatever its size, because the server will not accept it unconverted. */
+const SERVABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+
 // Each pass drops the quality and then the dimensions. Three is enough to bring a
 // 12MP photograph under four megabytes with room to spare; the loop exists for the
 // awkward ones, like a flat-lit studio shot on a plain ground that compresses badly.
@@ -27,7 +32,8 @@ const PASSES = [
 export async function downscale(file: File, maxBytes = UPLOAD_MAX_BYTES): Promise<File> {
   // Already small enough. Re-encoding it would only spend another generation of
   // compression artefacts to arrive back where we started.
-  if (file.size <= maxBytes) return file;
+  const servable = SERVABLE.has(file.type);
+  if (file.size <= maxBytes && servable) return file;
 
   // No createImageBitmap, or a format this browser cannot decode: hand the original
   // back and let the server answer with the size message. Better a clear refusal

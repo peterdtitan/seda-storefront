@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import { invalidate, TAGS } from "@/lib/admin/cache";
 
@@ -43,10 +44,20 @@ export async function invite(_previous: StaffState, formData: FormData): Promise
 
   invalidate(TAGS.staff);
   revalidatePath("/admin/staff");
+
+  // Nothing is emailed on invite, so the person only finds out if they are told. Give
+  // the owner the exact address to pass on, from whichever host they are using now.
+  const head = await headers();
+  const host = head.get("x-forwarded-host") ?? head.get("host");
+  const signIn = host?.startsWith("admin.") ? `https://${host}/sign-in` : null;
+  const tell = signIn
+    ? ` Send them ${signIn} — they enter their email there and get a link.`
+    : " Tell them to open the admin sign-in page and enter their email.";
+
   return {
     status: "done",
     message: result.created
-      ? `${email} can now sign in. There is nothing to send them — they request their own link.`
+      ? `${email} can now sign in.${tell}`
       : `${email} already had an account. Roles added.`,
   };
 }
