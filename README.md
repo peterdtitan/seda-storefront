@@ -181,8 +181,7 @@ that needs them to compile is a build that breaks on every fork and every fresh 
 ## Analytics
 
 Every storefront interaction the admin and superuser dashboards report on is written to
-Postgres as one immutable row. See `docs/ADMIN_ROADMAP.md` for where those dashboards
-are going.
+Postgres as one immutable row.
 
 ```bash
 psql "$DATABASE_URL" -f db/migrations/0001_analytics_events.sql
@@ -222,7 +221,7 @@ CMS: telemetry must never fail a build or a request.
 
 Custom requests go to Postgres (`db/migrations/0002_contact_requests.sql`), not the
 CMS: these are messages from people, not content, and the admin panel will list them
-beside orders. See `docs/ADMIN_ROADMAP.md`.
+beside orders.
 
 Submission is a server action, so it works without JavaScript. A hidden honeypot field
 is accepted and silently discarded rather than rejected, so a bot cannot tell it failed.

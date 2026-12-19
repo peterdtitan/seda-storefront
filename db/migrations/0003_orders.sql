@@ -1,6 +1,5 @@
 -- Orders and their payment state. Postgres rather than the CMS: an order is a
 -- financial record, not content, and it must not be editable in a Studio.
--- See docs/ADMIN_ROADMAP.md.
 --
 --   psql "$DATABASE_URL" -f db/migrations/0003_orders.sql
 
