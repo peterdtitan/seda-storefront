@@ -3,6 +3,7 @@ import "server-only";
 import { cached, TAGS } from "@/lib/admin/cache";
 import { sanityFetch } from "@/sanity/lib/client";
 
+import { lagosAxis } from "./days";
 import { sql } from "./db";
 import { EVENTS } from "./events";
 
@@ -20,32 +21,29 @@ export type Duration = {
 /** Orders and revenue per day, on a filled axis.
  *
  * Grouped in SQL over a generated series rather than in JavaScript, so a day with no
- * sales is a zero rather than a gap the chart would silently close up. */
+ * sales is a zero rather than a gap the chart would silently close up.
+ *
+ * Days are Lagos days. The database runs on UTC, and bucketing there put every sale
+ * between midnight and one in the morning on the previous day's bar. */
 async function readSales(days = 30): Promise<SalesPoint[]> {
   if (!sql) return [];
 
   const rows = await sql<{ day: string; orders: string; revenue: string; sessions: string }[]>`
-    with axis as (
-      select generate_series(
-        date_trunc('day', now()) - make_interval(days => ${days - 1}),
-        date_trunc('day', now()),
-        interval '1 day'
-      )::date as day
-    ),
+    with ${lagosAxis(sql, days)},
     paid as (
-      select date_trunc('day', paid_at)::date as day,
+      select (paid_at at time zone 'Africa/Lagos')::date as day,
              count(*) as orders, sum(total_kobo) as revenue
-      from orders
+      from orders, bounds
       where status in ('paid', 'refunded') and paid_at is not null
-        and paid_at >= now() - make_interval(days => ${days})
+        and paid_at >= bounds.since
       group by 1
     ),
     visits as (
-      select date_trunc('day', occurred_at)::date as day,
+      select (occurred_at at time zone 'Africa/Lagos')::date as day,
              count(distinct session_id) as sessions
-      from analytics_events
+      from analytics_events, bounds
       where name = ${EVENTS.pageViewed}
-        and occurred_at >= now() - make_interval(days => ${days})
+        and occurred_at >= bounds.since
       group by 1
     )
     select to_char(a.day, 'YYYY-MM-DD') as day,

@@ -25,7 +25,15 @@ import s from "./analytics.module.css";
 
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const naira = (kobo: number) => formatNaira(kobo);
-const short = (day: string) => day.slice(8);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-12-19" → "19 Dec". Read straight off the string rather than through Date,
+ * which would reinterpret a Lagos day in whatever zone it was rendered in. The day
+ * number alone, as it was, stopped meaning anything once the axis crossed a month. */
+const short = (day: string) => {
+  const [, month, date] = day.split("-");
+  return `${Number(date)} ${MONTHS[Number(month) - 1] ?? ""}`.trim();
+};
 
 function clock(seconds: number) {
   if (seconds <= 0) return "—";
@@ -312,7 +320,11 @@ export async function WhereTheyGo() {
     traffic(30),
   ]);
 
-  const busiest = Math.max(1, ...days.map((day) => day.views));
+  // Which day, not only how many: "120 views" alone cannot be checked against anything.
+  const busiest = days.reduce<(typeof days)[number] | null>(
+    (best, day) => (day.views > (best?.views ?? 0) ? day : best),
+    null,
+  );
 
   return (
     <div className={s.grid}>
@@ -356,7 +368,7 @@ export async function WhereTheyGo() {
           </div>
           <div className={s.stat}>
             <dt>Busiest day</dt>
-            <dd>{busiest} views</dd>
+            <dd>{busiest ? `${busiest.views} views, ${short(busiest.day)}` : "—"}</dd>
           </div>
         </dl>
         <p className={s.footnote}>
