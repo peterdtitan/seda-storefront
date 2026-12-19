@@ -14,13 +14,25 @@ function isAdminHost(host: string): boolean {
 
 // A preview and a laptop have one hostname between them and no admin subdomain, so the
 // panel has to be reachable at /admin there or it cannot be worked on at all.
+//
+// The production deployment answers on a *.vercel.app address too. That one is the
+// shop, not a preview, so the panel stays hidden there like on the shop's own domain.
 function isDevelopmentHost(host: string): boolean {
-  return (
-    host.startsWith("localhost") ||
-    host.startsWith("127.0.0.1") ||
-    host.startsWith("0.0.0.0") ||
-    host.endsWith(".vercel.app")
-  );
+  if (host.startsWith("localhost") || host.startsWith("127.0.0.1") || host.startsWith("0.0.0.0")) {
+    return true;
+  }
+  return host.endsWith(".vercel.app") && process.env.VERCEL_ENV !== "production";
+}
+
+/** The panel moves money and staff. Nothing else gets to draw it inside a frame and
+ * trick someone into clicking Refund. */
+function hardened(response: NextResponse): NextResponse {
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+  response.headers.set("Referrer-Policy", "same-origin");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export function middleware(request: NextRequest) {
@@ -37,12 +49,12 @@ export function middleware(request: NextRequest) {
       pathname.startsWith("/admin") ||
       pathname.startsWith("/superuser")
     ) {
-      return NextResponse.next();
+      return hardened(NextResponse.next());
     }
 
     const url = request.nextUrl.clone();
     url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
-    return NextResponse.rewrite(url);
+    return hardened(NextResponse.rewrite(url));
   }
 
   // The storefront's hostname. Orders, payouts and staff have no business answering
@@ -52,6 +64,10 @@ export function middleware(request: NextRequest) {
     !isDevelopmentHost(host)
   ) {
     return NextResponse.rewrite(new URL("/not-found", request.url), { status: 404 });
+  }
+
+  if (pathname.startsWith("/admin") || pathname.startsWith("/superuser")) {
+    return hardened(NextResponse.next());
   }
 
   return NextResponse.next();

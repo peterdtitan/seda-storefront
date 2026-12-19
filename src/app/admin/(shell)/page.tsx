@@ -145,6 +145,7 @@ async function Recent() {
 
 export default async function DashboardPage() {
   const actor = await currentActor();
+  const canSeeOrders = actor?.can("orders.read") ?? false;
 
   return (
     <>
@@ -154,14 +155,39 @@ export default async function DashboardPage() {
       </div>
 
       {/* The greeting comes from the session that is already loaded, so it paints
-          immediately; the counts and the list each wait only on themselves. */}
-      <Suspense fallback={<TileSkeleton />}>
-        <Tiles />
-      </Suspense>
+          immediately; the counts and the list each wait only on themselves.
 
-      <Suspense fallback={<PanelSkeleton rows={6} />}>
-        <Recent />
-      </Suspense>
+          Orders, customers and takings are gated like they are on every other screen.
+          This page is open to the whole team, and someone with only the content role
+          has no business seeing who bought what or what the shop made this week. */}
+      {canSeeOrders ? (
+        <>
+          <Suspense fallback={<TileSkeleton />}>
+            <Tiles />
+          </Suspense>
+
+          <Suspense fallback={<PanelSkeleton rows={6} />}>
+            <Recent />
+          </Suspense>
+        </>
+      ) : (
+        <p className={s.empty}>
+          {actor?.can("catalogue.write") ? (
+            <>
+              Head to the <Link href="/admin/catalogue">catalogue</Link>
+              {actor.can("analytics.read") && (
+                <>
+                  {" "}
+                  or <Link href="/admin/analytics">analytics</Link>
+                </>
+              )}
+              .
+            </>
+          ) : (
+            "Your account has no sections yet. Ask an owner to give you a role."
+          )}
+        </p>
+      )}
     </>
   );
 }

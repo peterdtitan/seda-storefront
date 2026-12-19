@@ -73,6 +73,26 @@ async function commit(run: () => Promise<{ _id: string }>, message: string): Pro
   }
 }
 
+/* ---------- type guard ---------- */
+
+/**
+ * Every id below comes from the browser. The token behind db() can write any document
+ * in the dataset, so without this removeLook("siteCopy") deletes the whole site's copy,
+ * and removeLook on a category id skips the "still in use" check deleteCategory makes.
+ * A patch or delete only goes ahead against the type the action says it is editing.
+ */
+async function isType(id: string, type: string): Promise<boolean> {
+  if (!id || id.startsWith("drafts.")) return false;
+  const found = await db().fetch<string | null>(groq`*[_id == $id][0]._type`, { id });
+  return found === type;
+}
+
+const WRONG_TYPE: SaveResult = {
+  ok: false,
+  errors: {},
+  message: "That is not something this editor can change. Reload the page and try again.",
+};
+
 /* ---------- value builders ---------- */
 
 function imageValue(image: ImageInput, type = "productImage") {
@@ -183,6 +203,8 @@ export async function saveProduct(
     );
   }
 
+  if (!(await isType(id, "product"))) return WRONG_TYPE;
+
   return commit(async () => {
     let patch = db()
       .patch(id)
@@ -194,6 +216,7 @@ export async function saveProduct(
 }
 
 export async function setProductActive(id: string, active: boolean): Promise<SaveResult> {
+  if (!(await isType(id, "product"))) return WRONG_TYPE;
   return commit(
     () => db().patch(id).set({ active }).commit(),
     active ? "Back in the shop." : "Hidden from the shop. Its order history is untouched.",
@@ -203,6 +226,15 @@ export async function setProductActive(id: string, active: boolean): Promise<Sav
 /** Sort order is its own write so the list can be reordered without opening each
  * product and without quoting a revision per row. */
 export async function setProductOrder(entries: { id: string; order: number }[]) {
+  const ids = entries.map((entry) => entry.id);
+  const products = await db().fetch<number>(
+    groq`count(*[_id in $ids && _type == "product"])`,
+    { ids },
+  );
+  if (products !== new Set(ids).size || entries.some((e) => !Number.isFinite(e.order))) {
+    throw new Error("Only products can be reordered.");
+  }
+
   let tx = db().transaction();
   for (const entry of entries) tx = tx.patch(entry.id, (p) => p.set({ order: entry.order }));
   await tx.commit();
@@ -253,6 +285,7 @@ async function countSold(slug: string): Promise<number> {
 }
 
 export async function deleteProduct(id: string): Promise<SaveResult> {
+  if (!(await isType(id, "product"))) return WRONG_TYPE;
   return commit(async () => {
     await db().delete(id);
     return { _id: id };
@@ -296,6 +329,8 @@ export async function saveLook(
     }, "The look is live.");
   }
 
+  if (!(await isType(id, "look"))) return WRONG_TYPE;
+
   return commit(async () => {
     await demoteOthers();
     let patch = db()
@@ -308,6 +343,7 @@ export async function saveLook(
 }
 
 export async function deleteLook(id: string): Promise<SaveResult> {
+  if (!(await isType(id, "look"))) return WRONG_TYPE;
   return commit(async () => {
     await db().delete(id);
     return { _id: id };
@@ -338,6 +374,7 @@ export async function saveCategory(
   if (!id) {
     return commit(() => db().create({ _type: "category", ...fields }), `${input.title} added.`);
   }
+  if (!(await isType(id, "category"))) return WRONG_TYPE;
   return commit(
     () =>
       db()
@@ -350,6 +387,7 @@ export async function saveCategory(
 }
 
 export async function deleteCategory(id: string): Promise<SaveResult> {
+  if (!(await isType(id, "category"))) return WRONG_TYPE;
   const inUse = await db().fetch<number>(groq`count(*[_type == "product" && references($id)])`, {
     id,
   });

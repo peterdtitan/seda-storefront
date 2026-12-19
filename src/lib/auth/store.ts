@@ -166,6 +166,18 @@ export async function createVerificationToken(input: {
   `;
 }
 
+/** Links asked for this address recently, the one being sent included. Auth.js writes
+ * the token before it asks for the email, so this counts every request, staff or not. */
+export async function recentLinkRequests(email: string, minutes: number): Promise<number> {
+  const sql = requireSql();
+  const [row] = await sql<{ n: string }[]>`
+    select count(*) as n from admin_verification_tokens
+    where lower(email) = lower(${email})
+      and created_at > now() - make_interval(mins => ${minutes})
+  `;
+  return Number(row?.n ?? 0);
+}
+
 /** Claims the token and reports whether this caller got it.
  *
  * The update is the guard: a link forwarded, or fetched twice by an email client that
