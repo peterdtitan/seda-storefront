@@ -72,6 +72,15 @@
   cursor: pointer;
 }
 
+/* The confirm page's button is a link (see sign-in/confirm), so it needs the box a
+   button gets for free. */
+a.submit {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
 .submit:hover {
   background: var(--action-primary-bg-hover);
 }
