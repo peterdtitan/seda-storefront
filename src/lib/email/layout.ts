@@ -9,6 +9,28 @@ const MUTED = "#7a7268";
 
 export type Action = { href: string; label: string };
 
+/** For anything a customer typed (a name, an address) or a CMS editor named. These go
+ * into HTML sent from the shop's own domain: unescaped, a name like `<a href=…>` is a
+ * phishing link with our sender on it. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** The reverse, for the plain-text part built from the HTML one. */
+export function unescapeHtml(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
 /** The one envelope every email goes out in, so a delivery note and a receipt are
  * visibly from the same shop. */
 export function shell(input: {
@@ -64,7 +86,7 @@ export function itemsTable(
   return `<ul style="margin:0 0 4px;padding:0 0 0 18px;">${items
     .map(
       (item) =>
-        `<li style="margin:0 0 6px;">${item.productName} — ${item.colourName}, size ${item.size} ×${item.quantity}</li>`,
+        `<li style="margin:0 0 6px;">${escapeHtml(item.productName)} — ${escapeHtml(item.colourName)}, size ${escapeHtml(item.size)} ×${item.quantity}</li>`,
     )
     .join("")}</ul>`;
 }

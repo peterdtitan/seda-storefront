@@ -35,6 +35,35 @@ function hardened(response: NextResponse): NextResponse {
   return response;
 }
 
+/**
+ * The shop's own pages. Lighter than the admin's, because the shop is meant to be
+ * found and shared, but still: nobody frames it (a checkout button inside someone
+ * else's page is how clickjacking takes a payment), forms only post back here or to
+ * Paystack, and the browser features a clothes shop never needs are switched off.
+ *
+ * No script-src: Next inlines its bootstrap scripts, and a nonce-based policy would
+ * make every page dynamic. The directives here cost nothing in caching.
+ */
+function storefront(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Content-Security-Policy",
+    [
+      "frame-ancestors 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "form-action 'self' https://checkout.paystack.com",
+    ].join("; "),
+  );
+  response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()",
+  );
+  return response;
+}
+
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "")
     .split(":")[0]
@@ -70,7 +99,7 @@ export function proxy(request: NextRequest) {
     return hardened(NextResponse.next());
   }
 
-  return NextResponse.next();
+  return storefront(NextResponse.next());
 }
 
 export const config = {
