@@ -161,6 +161,13 @@ export async function recordEventOnce(input: {
   return rows.length > 0;
 }
 
+/** Forgets an event whose processing failed, so Paystack's retry is handled rather
+ * than acknowledged as a duplicate of something that never finished. */
+export async function releaseEvent(eventId: string) {
+  const sql = requireSql();
+  await sql`delete from paystack_events where event_id = ${eventId}`;
+}
+
 /** The session that placed the order, for the events recorded once it is paid.
  * Null for an order placed before attribution existed, or with storage blocked. */
 export async function orderAttribution(reference: string): Promise<Attribution> {
