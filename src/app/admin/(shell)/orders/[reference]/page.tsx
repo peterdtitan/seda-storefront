@@ -8,6 +8,7 @@ import { findOrderDetail } from "@/lib/admin/orders";
 import { requirePermission } from "@/lib/auth/permissions";
 import { emailStates } from "@/lib/orders/emails";
 import { refundableKobo, refundsFor } from "@/lib/orders/refunds";
+import { CloseRefund } from "../../refunds/CloseRefund";
 import { RefundForm } from "../../refunds/RefundForm";
 import { ACTION_LABEL, NEXT } from "@/lib/orders/fulfilment";
 import { formatNaira } from "@/lib/money";
@@ -262,6 +263,15 @@ export default async function OrderDetailPage({
                     {refund.requestedEmail} · {when(refund.requestedAt)}
                   </span>
                   {refund.error && <span className={s.refundError}>{refund.error}</span>}
+                  {actor.can("refunds.write") && (
+                    <CloseRefund
+                      className={s.refundClose}
+                      reference={order.reference}
+                      refundId={refund.id}
+                      pending={refund.status === "pending"}
+                      unconfirmed={refund.error !== null}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

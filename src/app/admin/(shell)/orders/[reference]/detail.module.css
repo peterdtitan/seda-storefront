@@ -470,3 +470,8 @@
 .refundError {
   color: var(--status-danger);
 }
+
+.refundClose {
+  grid-column: 1 / -1;
+  display: grid;
+}
