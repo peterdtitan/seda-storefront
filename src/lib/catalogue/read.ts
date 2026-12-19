@@ -2,7 +2,12 @@ import "server-only";
 
 import { groq } from "next-sanity";
 
-import { canWriteToSanity, writeClient } from "@/sanity/lib/writeClient";
+import {
+  canWriteToSanity,
+  sanityAccess,
+  writeClient,
+  type SanityAccess,
+} from "@/sanity/lib/writeClient";
 
 import { SITE_COPY_ID } from "./ids";
 import type { CategoryInput, CopyInput, ImageInput, LookInput, ProductInput } from "./types";
@@ -30,6 +35,19 @@ function db() {
 }
 
 export const catalogueIsWritable = () => canWriteToSanity;
+
+// A good answer holds for a while; a bad one is asked again on the next page, so a
+// fixed token shows up without a redeploy.
+const ACCESS_TTL_MS = 10 * 60 * 1000;
+let lastGood = 0;
+
+/** Whether the editor can work, asked of Sanity. See sanityAccess. */
+export async function catalogueAccess(): Promise<SanityAccess> {
+  if (Date.now() - lastGood < ACCESS_TTL_MS) return "ok";
+  const access = await sanityAccess();
+  if (access === "ok") lastGood = Date.now();
+  return access;
+}
 
 const IMAGE = groq`{ "assetId": asset._ref, alt, decorative, hotspot, crop }`;
 

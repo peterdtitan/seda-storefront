@@ -22,6 +22,21 @@ if (!isDevelopment && isEmailConfigured && isSandboxSender) {
   );
 }
 
+/**
+ * What Resend accepts: `Name <address@domain>` or a bare `address@domain`. A display
+ * name on its own ("Piece of Seda") reads as plausible in an env file and is refused
+ * by Resend with a 422, which Auth.js then reports to the person signing in as a
+ * bare "Configuration" error. Checked here so the log names the actual problem.
+ */
+const ADDRESS = String.raw`[^\s<>@"]+@[^\s<>@"]+\.[^\s<>@"]+`;
+const SENDER = new RegExp(String.raw`^(?:[^<>]*<\s*${ADDRESS}\s*>|${ADDRESS})$`);
+
+export const isValidSender = SENDER.test(from.trim());
+
+const INVALID_SENDER = `EMAIL_FROM is "${from}", which has no email address in it. Set it to a name and an address on a domain verified in Resend, e.g. "Piece of Seda <hello@pieceofseda.com>".`;
+
+if (isEmailConfigured && !isValidSender) console.error(`[email] ${INVALID_SENDER}`);
+
 const resend = isEmailConfigured ? new Resend(apiKey) : null;
 
 export type Sent = { providerId: string };
@@ -46,6 +61,8 @@ export async function sendEmail(input: {
     console.info(`\n[email] would send to ${input.to}: ${input.subject}\n`);
     return { providerId: "dev:console" };
   }
+
+  if (!isValidSender) throw new Error(INVALID_SENDER);
 
   const { data, error } = await resend.emails.send({
     from,
