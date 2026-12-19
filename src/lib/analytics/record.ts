@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isEventName, type StoredEvent } from "./events";
+import { isClientEventName, type StoredEvent } from "./events";
 import { sql, warnUnconfigured } from "./db";
 
 export type RequestContext = {
@@ -8,18 +8,39 @@ export type RequestContext = {
   userAgent?: string;
 };
 
+/** The browser batches on an 800ms debounce, so a real batch is a handful of events.
+ * Anything past this is a script, and every row is storage on a 0.5 GB database. */
+export const MAX_EVENTS_PER_REQUEST = 25;
+const MAX_PROPS_BYTES = 2048;
+
+function boundedProps(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  try {
+    return JSON.stringify(value).length <= MAX_PROPS_BYTES
+      ? (value as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Parses what the browser sent. Server-side events (payments) go straight to
+ * recordEvents and never through here. */
 export function parseEvents(body: unknown): StoredEvent[] {
-  const raw = Array.isArray(body) ? body : [body];
+  const raw = (Array.isArray(body) ? body : [body]).slice(0, MAX_EVENTS_PER_REQUEST);
 
   return raw.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const e = entry as Record<string, unknown>;
 
-    if (!isEventName(e.name)) return [];
+    if (!isClientEventName(e.name)) return [];
     if (typeof e.visitorId !== "string" || typeof e.sessionId !== "string") return [];
 
     const str = (v: unknown) => (typeof v === "string" && v.length <= 512 ? v : undefined);
-    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+    // Integers within a sane range: value_kobo and quantity are summed in reports, and
+    // one 1e300 would flatten every chart.
+    const num = (v: unknown) =>
+      typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 1e11 ? v : undefined;
 
     return [
       {
@@ -35,7 +56,7 @@ export function parseEvents(body: unknown): StoredEvent[] {
         size: str(e.size),
         quantity: num(e.quantity),
         valueKobo: num(e.valueKobo),
-        props: e.props && typeof e.props === "object" ? (e.props as Record<string, unknown>) : {},
+        props: boundedProps(e.props),
       },
     ];
   });
@@ -75,4 +96,25 @@ export async function recordEvents(events: StoredEvent[], context: RequestContex
   } catch (error) {
     console.error("[analytics] insert failed", error);
   }
+}
+
+/** How long raw events are kept. The reports look back thirty days; a little over a
+ * year leaves room for a year-on-year comparison without the table outgrowing Neon's
+ * free storage. */
+const RETENTION_DAYS = 400;
+/** Per run, so the daily job stays short and never holds a long lock. */
+const PURGE_BATCH = 20_000;
+
+export async function purgeOldAnalytics(): Promise<{ events: number }> {
+  const db = sql;
+  if (!db) return { events: 0 };
+  const rows = await db`
+    delete from analytics_events
+    where id in (
+      select id from analytics_events
+      where occurred_at < now() - make_interval(days => ${RETENTION_DAYS})
+      limit ${PURGE_BATCH}
+    )
+  `;
+  return { events: rows.count };
 }

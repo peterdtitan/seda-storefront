@@ -40,3 +40,11 @@ const NAMES = new Set<string>(Object.values(EVENTS));
 export function isEventName(value: unknown): value is EventName {
   return typeof value === "string" && NAMES.has(value);
 }
+
+/** Written only by the server, from Paystack's word. Accepting them from the browser
+ * would let anyone post a sale into the revenue and conversion figures. */
+const SERVER_ONLY = new Set<string>([EVENTS.paymentSucceeded, EVENTS.paymentFailed]);
+
+export function isClientEventName(value: unknown): value is EventName {
+  return isEventName(value) && !SERVER_ONLY.has(value);
+}
