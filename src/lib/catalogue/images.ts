@@ -25,6 +25,14 @@ export async function uploadImage(file: File): Promise<UploadResult> {
 
   if (!file || file.size === 0) return { ok: false, message: "That file was empty." };
 
+  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) {
+    return {
+      ok: false,
+      message:
+        "This browser could not convert that HEIC photo. Open the admin in Safari, or export the photo as JPEG first (in Photos: File → Export → JPEG).",
+    };
+  }
+
   if (!ALLOWED.has(file.type)) {
     return {
       ok: false,

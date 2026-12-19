@@ -1,6 +1,6 @@
 -- Custom requests from the contact form. Kept in Postgres rather than the CMS: these
 -- are messages from people, not content, and the admin panel will list them next to
--- orders. See docs/ADMIN_ROADMAP.md.
+-- orders.
 --
 --   psql "$DATABASE_URL" -f db/migrations/0002_contact_requests.sql
 

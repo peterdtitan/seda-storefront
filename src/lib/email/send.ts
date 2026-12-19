@@ -8,6 +8,20 @@ const from = process.env.EMAIL_FROM || "Șèdá <onboarding@resend.dev>";
 export const isEmailConfigured = apiKey.length > 0;
 export const isDevelopment = process.env.NODE_ENV !== "production";
 
+/**
+ * Resend's shared test sender. It only delivers to the address that owns the Resend
+ * account, and refuses everyone else — so with it, the developer's own sign-in link
+ * arrives and every other staff member, and every customer, gets nothing. That is
+ * the one failure that looks fine from the developer's chair.
+ */
+export const isSandboxSender = /@resend\.dev>?\s*$/i.test(from);
+
+if (!isDevelopment && isEmailConfigured && isSandboxSender) {
+  console.error(
+    "[email] EMAIL_FROM is unset or on resend.dev. Resend only delivers that to the account owner: staff sign-in links and customer emails to anyone else will be refused. Set EMAIL_FROM to an address on a domain verified in Resend.",
+  );
+}
+
 const resend = isEmailConfigured ? new Resend(apiKey) : null;
 
 export type Sent = { providerId: string };

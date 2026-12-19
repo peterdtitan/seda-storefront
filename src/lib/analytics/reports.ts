@@ -2,6 +2,7 @@ import "server-only";
 
 import { cached, TAGS } from "@/lib/admin/cache";
 
+import { lagosAxis } from "./days";
 import { sql, warnUnconfigured } from "./db";
 import { EVENTS } from "./events";
 
@@ -114,17 +115,27 @@ async function read_funnel(days = 30): Promise<FunnelCounts> {
 async function read_traffic(days = 30): Promise<TrafficPoint[]> {
   if (!sql) return unavailable([]);
 
+  // Lagos days on a filled axis, like the sales chart: a day with no visits is a zero,
+  // not a missing row that a chart would silently close the gap over.
   const rows = await sql<{ day: string; sessions: string; views: string }[]>`
-    select
-      to_char(date_trunc('day', occurred_at), 'YYYY-MM-DD') as day,
-      -- Sessions are counted from page views alone. Anything recorded server side
-      -- carries an id no browser ever held, and would otherwise count as a visit.
-      count(distinct session_id) filter (where name = ${EVENTS.pageViewed}) as sessions,
-      count(*) filter (where name = ${EVENTS.pageViewed}) as views
-    from analytics_events
-    where occurred_at >= now() - make_interval(days => ${days})
-    group by 1
-    order by 1
+    with ${lagosAxis(sql, days)},
+    daily as (
+      select
+        (occurred_at at time zone 'Africa/Lagos')::date as day,
+        -- Sessions are counted from page views alone. Anything recorded server side
+        -- carries an id no browser ever held, and would otherwise count as a visit.
+        count(distinct session_id) filter (where name = ${EVENTS.pageViewed}) as sessions,
+        count(*) filter (where name = ${EVENTS.pageViewed}) as views
+      from analytics_events, bounds
+      where occurred_at >= bounds.since
+      group by 1
+    )
+    select to_char(a.day, 'YYYY-MM-DD') as day,
+           coalesce(d.sessions, 0) as sessions,
+           coalesce(d.views, 0) as views
+    from axis a
+    left join daily d on d.day = a.day
+    order by a.day
   `;
 
   return rows.map((row) => ({

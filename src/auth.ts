@@ -22,6 +22,7 @@ declare module "next-auth/adapters" {
   interface AdapterUser {
     tier: Tier;
     roles: Role[];
+    tourDone?: boolean;
   }
 }
 
@@ -33,6 +34,7 @@ declare module "next-auth" {
       name?: string | null;
       tier: Tier;
       roles: Role[];
+      tourDone: boolean;
     };
   }
 }
@@ -108,6 +110,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         name: user.name ?? null,
         tier: user.tier ?? "staff",
         roles: user.roles ?? [],
+        // Missing means the lookup could not tell, and an unwanted tour on every page
+        // load is worse than a new colleague not getting one.
+        tourDone: user.tourDone ?? true,
       };
       return session;
     },

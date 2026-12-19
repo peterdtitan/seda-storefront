@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { PoweredBy } from "@/components/ui/PoweredBy";
 import { activeHref, type NavItem } from "@/lib/admin/nav";
+import type { TourStep } from "@/lib/admin/tour";
 import type { Role, Tier } from "@/lib/auth/store";
 
 import s from "./adminShell.module.css";
+import { Tour } from "./tour/Tour";
 
 export type ShellUser = {
   name: string | null;
@@ -28,6 +30,7 @@ export function AdminShell({
   tierLabel,
   navLabel = "Admin sections",
   surface = "admin",
+  tour,
 }: {
   items: NavItem[];
   user: ShellUser;
@@ -37,9 +40,12 @@ export function AdminShell({
   tierLabel?: string;
   navLabel?: string;
   surface?: "admin" | "superuser";
+  /** The welcome tour. The shop admin passes one; the superuser panel does not. */
+  tour?: { steps: TourStep[]; autoStart: boolean; onFinish: () => Promise<void> };
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [replay, setReplay] = useState(0);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLElement>(null);
 
@@ -131,7 +137,7 @@ export function AdminShell({
           ȘÈDÁ
         </Link>
 
-        <nav className={s.nav}>
+        <nav className={s.nav} data-tour="nav">
           <ul className={s.navList}>
             {items.map((item) => (
               <li key={item.href}>
@@ -139,6 +145,7 @@ export function AdminShell({
                   href={item.href}
                   className={s.navLink}
                   aria-current={current === item.href ? "page" : undefined}
+                  data-tour={`nav:${item.href}`}
                   {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
                 >
                   {item.label}
@@ -158,6 +165,16 @@ export function AdminShell({
           <span className={s.whoRoles}>
             {user.tier === "superuser" ? "superuser" : user.roles.join(", ") || "no roles yet"}
           </span>
+          {tour && (
+            <button
+              type="button"
+              className={s.signOut}
+              data-tour="replay"
+              onClick={() => setReplay((count) => count + 1)}
+            >
+              Take the tour
+            </button>
+          )}
           <form action={signOut}>
             <button type="submit" className={s.signOut}>
               Sign out
@@ -178,6 +195,16 @@ export function AdminShell({
       <main key={pathname} id="admin-main" className={s.main} inert={open || undefined}>
         {children}
       </main>
+
+      {tour && (
+        <Tour
+          steps={tour.steps}
+          autoStart={tour.autoStart}
+          replay={replay}
+          onFinish={tour.onFinish}
+          setNavOpen={setOpen}
+        />
+      )}
     </div>
   );
 }

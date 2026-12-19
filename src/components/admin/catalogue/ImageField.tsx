@@ -114,7 +114,7 @@ export function ImageField({
             id={id}
             type="file"
             className={s.file}
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif"
             disabled={pending}
             onChange={(event) => choose(event.target.files?.[0])}
           />

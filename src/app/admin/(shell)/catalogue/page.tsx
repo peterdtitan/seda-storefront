@@ -22,7 +22,7 @@ export default async function CataloguePage() {
             site as soon as they are saved.
           </p>
         </div>
-        <Link className={s.primary} href="/admin/catalogue/products/new">
+        <Link className={s.primary} href="/admin/catalogue/products/new" data-tour="catalogue-add">
           Add a garment
         </Link>
       </div>

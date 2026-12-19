@@ -25,6 +25,7 @@ function toAdapterUser(user: StaffUser): AdapterUser {
     // this query already had in hand.
     tier: user.tier,
     roles: user.roles,
+    tourDone: user.tourDone,
     // Nothing reaches this adapter without an invitation, so the address was already
     // established when the account was created. Auth.js only reads this to decide
     // whether to write it back, and there is nothing here to write.

@@ -60,7 +60,7 @@ async function Tiles() {
 
   return (
     <>
-      <ul className={s.tiles}>
+      <ul className={s.tiles} data-tour="tiles">
         {tiles.map((tile, index) => (
           <li key={tile.label} className={m.rise} style={{ "--i": index } as React.CSSProperties}>
             <Link href={tile.href} className={s.tile} data-urgent={tile.urgent || undefined}>

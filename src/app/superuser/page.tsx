@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { liveSessions, pulse, tableSizes, wounds } from "@/lib/admin/platform";
 import { requireSuperuser } from "@/lib/auth/superuser";
-import { isEmailConfigured } from "@/lib/email/send";
+import { isEmailConfigured, isSandboxSender } from "@/lib/email/send";
 import { isLiveKey, isPaystackConfigured } from "@/lib/paystack/client";
 import { isProductionSite, siteOrigin } from "@/lib/site";
 import { dateAndTime as when } from "@/lib/admin/when";
@@ -40,8 +40,12 @@ export default async function PlatformPage() {
     },
     {
       name: "Email",
-      state: isEmailConfigured ? "Resend" : "no key — nothing sends",
-      good: isEmailConfigured,
+      state: !isEmailConfigured
+        ? "no key — nothing sends"
+        : isSandboxSender
+          ? "test sender — only reaches the Resend account owner"
+          : "Resend",
+      good: isEmailConfigured && !isSandboxSender,
     },
     { name: "Origin", state: siteOrigin, good: isProductionSite },
   ];

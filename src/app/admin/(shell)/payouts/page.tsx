@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { takings } from "@/lib/admin/payments";
 import { requirePermission } from "@/lib/auth/permissions";
 import { formatNaira } from "@/lib/money";
+import { SHOP_TIME_ZONE } from "@/lib/admin/when";
 import {
   fetchBalance,
   fetchSettlements,
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 function when(value: string | null) {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("en-GB", {
+    timeZone: SHOP_TIME_ZONE,
     day: "numeric",
     month: "short",
     year: "numeric",

@@ -49,3 +49,6 @@ next-env.d.ts
 
 # dev-only magic links, written when RESEND_API_KEY is unset
 .dev-magic-links.json
+
+# Build plans, roadmaps and working notes stay on the machine, never in the repo.
+/docs/

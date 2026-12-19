@@ -1,5 +1,5 @@
--- Staff accounts, sessions, fulfilment state and the audit trail behind
--- admin.wearseda.com. See docs/ADMIN_BUILD_PLAN.md step 1.
+-- Staff accounts, sessions, fulfilment state and the audit trail behind the admin
+-- panel.
 --
 --   pnpm db:migrate
 
