@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { navFor } from "@/lib/admin/nav";
+import { tourFor } from "@/lib/admin/tour";
 import { currentActor } from "@/lib/auth/permissions";
 
-import { endSession } from "../actions";
+import { endSession, finishTour } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +21,18 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   if (!actor) redirect("/admin/sign-in");
 
   const { name, email, tier, roles } = actor;
+  const items = navFor(roles, tier);
+
+  // Built here, from the same permissions every page checks, so the tour never
+  // describes a screen that would turn this person away.
+  const steps = tourFor({ name, email, can: actor.can, nav: items.map((item) => item.href) });
 
   return (
     <AdminShell
-      items={navFor(roles, tier)}
+      items={items}
       user={{ name, email, tier, roles }}
       signOut={endSession}
+      tour={{ steps, autoStart: !actor.tourDone, onFinish: finishTour }}
     >
       {children}
     </AdminShell>

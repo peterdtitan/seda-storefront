@@ -47,7 +47,7 @@ export function Filters({
   }, [text]);
 
   return (
-    <div className={s.filters}>
+    <div className={s.filters} data-tour="order-filters">
       <div className={s.searchWrap}>
         <label htmlFor="order-search" className={s.srOnly}>
           Search orders by reference, name or email

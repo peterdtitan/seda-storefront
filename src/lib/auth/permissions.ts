@@ -58,6 +58,8 @@ export type Actor = {
   name: string | null;
   roles: Role[];
   tier: Tier;
+  /** Whether the welcome tour has been finished or skipped. */
+  tourDone: boolean;
   can: (permission: Permission) => boolean;
 };
 
@@ -82,7 +84,7 @@ export const currentActor = cache(async (): Promise<Actor | null> => {
   const session = await auth();
   if (!session?.user) return null;
 
-  const { id, email, name, roles, tier } = session.user;
+  const { id, email, name, roles, tier, tourDone } = session.user;
   const held = permissionsFor(roles, tier);
 
   return {
@@ -91,6 +93,7 @@ export const currentActor = cache(async (): Promise<Actor | null> => {
     name: name ?? null,
     roles,
     tier,
+    tourDone: tourDone ?? true,
     can: (permission) => held.has(permission),
   };
 });

@@ -14,6 +14,8 @@ export type StaffUser = {
   tier: Tier;
   status: "invited" | "active" | "suspended";
   roles: Role[];
+  /** Only read on the session path. Absent elsewhere, which means "do not show it". */
+  tourDone?: boolean;
 };
 
 /** Tokens are compared by hash, so a database dump cannot be replayed as a session.
@@ -109,21 +111,61 @@ export type SessionAndUser = { expiresAt: Date; user: StaffUser };
  * bounce somebody to the sign-in form mid-shift. */
 export async function findSessionWithUser(token: string): Promise<SessionAndUser | null> {
   const sql = requireSql();
-  const [row] = await readWithRetry(
-    () => sql<(UserRow & { expires_at: Date })[]>`
-      select u.id::text, u.email, u.name, u.tier, u.status, s.expires_at,
-             array_remove(array_agg(r.role), null) as roles
-      from admin_sessions s
-      join admin_users u on u.id = s.user_id
-      left join admin_roles r on r.user_id = u.id
-      where s.token_hash = ${hashToken(token)} and s.expires_at > now()
-      group by u.id, s.expires_at
-    `,
-  );
+  const hash = hashToken(token);
+
+  type Row = UserRow & { expires_at: Date; tour_done: boolean };
+
+  // Whether the welcome tour is done rides along on the query that already runs on
+  // every request, rather than costing a round trip of its own.
+  const withTour = () => sql<Row[]>`
+    select u.id::text, u.email, u.name, u.tier, u.status, s.expires_at,
+           u.tour_completed_at is not null as tour_done,
+           array_remove(array_agg(r.role), null) as roles
+    from admin_sessions s
+    join admin_users u on u.id = s.user_id
+    left join admin_roles r on r.user_id = u.id
+    where s.token_hash = ${hash} and s.expires_at > now()
+    group by u.id, s.expires_at
+  `;
+
+  // The same lookup before migration 0008. If the code deploys ahead of the migration,
+  // a missing column must not turn into "no session" and sign the whole team out —
+  // the tour simply stays hidden until the column exists.
+  const withoutTour = () => sql<Row[]>`
+    select u.id::text, u.email, u.name, u.tier, u.status, s.expires_at,
+           true as tour_done,
+           array_remove(array_agg(r.role), null) as roles
+    from admin_sessions s
+    join admin_users u on u.id = s.user_id
+    left join admin_roles r on r.user_id = u.id
+    where s.token_hash = ${hash} and s.expires_at > now()
+    group by u.id, s.expires_at
+  `;
+
+  const [row] = await readWithRetry(async () => {
+    try {
+      return await withTour();
+    } catch (error) {
+      if ((error as { code?: string })?.code !== UNDEFINED_COLUMN) throw error;
+      return withoutTour();
+    }
+  });
 
   const user = toUser(row);
   if (!user) return null;
-  return { expiresAt: row.expires_at, user };
+  return { expiresAt: row.expires_at, user: { ...user, tourDone: row.tour_done } };
+}
+
+const UNDEFINED_COLUMN = "42703";
+
+/** Records that this person has seen the tour, finished or skipped. Idempotent: the
+ * first time is the one kept. */
+export async function markTourDone(userId: string) {
+  const sql = requireSql();
+  await sql`
+    update admin_users set tour_completed_at = coalesce(tour_completed_at, now())
+    where id = ${Number(userId)}
+  `;
 }
 
 export async function findSession(token: string): Promise<SessionRow | null> {

@@ -1,0 +1,174 @@
+/* The welcome tour. Fixed to the viewport and portalled to <body>, so it sits above the
+   shell's bar (3), scrim (4) and drawer (5) without joining their stacking. Nothing here
+   takes a pointer event except the card itself: the page stays usable underneath. */
+
+.dim,
+.spotlight {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.dim {
+  inset: 0;
+  background: rgba(20, 16, 14, 0.55);
+  animation: fade var(--dur-base) var(--ease-out);
+}
+
+/* The hole in the dim is the element's own box: the shadow outside it is the dim, the
+   two inner rings mark the edge on either a cream page or the oxblood sidebar. */
+.spotlight {
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 2px var(--seda-cream),
+    0 0 0 4px var(--seda-oxblood),
+    0 0 0 9999px rgba(20, 16, 14, 0.55);
+  transition:
+    top var(--dur-base) var(--ease-out),
+    left var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out);
+}
+
+.card {
+  position: fixed;
+  z-index: 1001;
+  top: var(--y);
+  left: var(--x);
+  box-sizing: border-box;
+  width: 340px;
+  padding: 20px 22px 18px;
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-modal);
+  animation: rise var(--dur-base) var(--ease-out);
+  transition:
+    top var(--dur-base) var(--ease-out),
+    left var(--dur-base) var(--ease-out);
+}
+
+.card[data-placed="centre"] {
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+}
+
+/* A phone has no room beside anything. The card sits at the bottom of the screen,
+   clear of the drawer's links at the top. */
+@media (width < 900px) {
+  .card,
+  .card[data-placed="centre"] {
+    top: auto;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    transform: none;
+  }
+}
+
+.progress {
+  margin: 0 0 6px;
+  font: var(--type-eyebrow);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.title {
+  margin: 0 0 8px;
+  font: var(--type-h4);
+  color: var(--text-heading);
+}
+
+.body {
+  margin: 0;
+  font: var(--type-body);
+  color: var(--text-body);
+}
+
+.prompt {
+  margin: 12px 0 0;
+  font: var(--type-body);
+  font-weight: var(--fw-medium);
+  color: var(--text-heading);
+}
+
+.or {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.skip,
+.next {
+  min-height: 44px;
+  font: var(--type-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.skip {
+  margin-right: auto;
+  padding: 0 4px;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.skip:hover {
+  color: var(--text-heading);
+}
+
+.next {
+  padding: 0 22px;
+  color: var(--action-primary-fg);
+  background: var(--action-primary-bg);
+  border: 0;
+}
+
+.next:hover {
+  background: var(--action-primary-bg-hover);
+}
+
+.skip:focus-visible,
+.next:focus-visible {
+  outline: 2px solid var(--seda-oxblood);
+  outline-offset: 2px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim,
+  .card {
+    animation: none;
+  }
+  .spotlight,
+  .card {
+    transition: none;
+  }
+}
