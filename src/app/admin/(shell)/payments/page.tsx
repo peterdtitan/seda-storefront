@@ -55,7 +55,7 @@ async function Takings() {
   ];
 
   return (
-    <ul className={s.tiles}>
+    <ul className={s.tiles} data-tour="payment-tiles">
       {tiles.map((tile, index) => (
         <li
           key={tile.label}
@@ -123,11 +123,11 @@ async function Concerns() {
 
       {isPaystackConfigured &&
         (canRecover ? (
-          <section className={`${s.card} ${m.rise}`}>
+          <section className={`${s.card} ${m.rise}`} data-tour="payment-check">
             <Reconcile pendingCount={stuck} />
           </section>
         ) : (
-          <section className={`${s.card} ${m.rise}`}>
+          <section className={`${s.card} ${m.rise}`} data-tour="payment-check">
             <h2 className={s.cardTitle}>Check with the provider</h2>
             <p className={s.quiet}>
               Recovering an order moves stock and emails a customer, so it needs fulfilment rights.
@@ -143,7 +143,7 @@ async function Recent() {
   const payments = await recentPayments();
 
   return (
-    <section className={`${s.card} ${m.rise}`} aria-labelledby="recent">
+    <section className={`${s.card} ${m.rise}`} aria-labelledby="recent" data-tour="payment-recent">
       <div className={s.cardHead}>
         <h2 id="recent" className={s.cardTitle}>
           Recent payments

@@ -27,7 +27,7 @@ export default async function CataloguePage() {
         </Link>
       </div>
 
-      <section className={s.card}>
+      <section className={s.card} data-tour="catalogue-products">
         <ProductList rows={products} />
       </section>
     </>

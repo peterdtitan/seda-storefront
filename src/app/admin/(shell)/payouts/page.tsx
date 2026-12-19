@@ -59,7 +59,7 @@ export default async function PayoutsPage() {
             </p>
           )}
 
-          <ul className={s.tiles}>
+          <ul className={s.tiles} data-tour="payout-tiles">
             <li className={s.tile}>
               <span className={s.tileLabel}>Settlement balance</span>
               <span className={s.tileValue}>{naira ? formatNaira(naira.balanceKobo) : "—"}</span>
@@ -81,7 +81,7 @@ export default async function PayoutsPage() {
             </li>
           </ul>
 
-          <section className={s.card}>
+          <section className={s.card} data-tour="payout-how">
             <h2 className={s.cardTitle}>How the money reaches you</h2>
             {/* Worth stating plainly rather than shipping a button that cannot work.
                 Paystack Nigeria settles on its own schedule to the registered bank
@@ -99,7 +99,7 @@ export default async function PayoutsPage() {
             </p>
           </section>
 
-          <section className={s.card} aria-labelledby="queued">
+          <section className={s.card} aria-labelledby="queued" data-tour="payout-queued">
             <div className={s.cardHead}>
               <h2 id="queued" className={s.cardTitle}>
                 On its way
@@ -121,7 +121,7 @@ export default async function PayoutsPage() {
             )}
           </section>
 
-          <section className={s.card} aria-labelledby="history">
+          <section className={s.card} aria-labelledby="history" data-tour="payout-history">
             <h2 id="history" className={s.cardTitle}>
               Already paid out
             </h2>

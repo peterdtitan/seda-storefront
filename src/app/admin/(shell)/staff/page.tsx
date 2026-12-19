@@ -27,7 +27,7 @@ export default async function StaffPage() {
         </p>
       </div>
 
-      <section className={s.card} aria-labelledby="people">
+      <section className={s.card} aria-labelledby="people" data-tour="staff-people">
         <h2 id="people" className={s.cardTitle}>
           {people.length} {people.length === 1 ? "person" : "people"}
         </h2>
@@ -38,7 +38,7 @@ export default async function StaffPage() {
         </ul>
       </section>
 
-      <section className={s.card} aria-labelledby="add">
+      <section className={s.card} aria-labelledby="add" data-tour="staff-invite">
         <h2 id="add" className={s.cardTitle}>
           Add someone
         </h2>

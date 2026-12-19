@@ -55,9 +55,17 @@
   transform: translate(-50%, -50%);
 }
 
+.room {
+  display: none;
+}
+
 /* A phone has no room beside anything. The card sits at the bottom of the screen,
    clear of the drawer's links at the top. */
 @media (width < 900px) {
+  .room {
+    display: block;
+  }
+
   .card,
   .card[data-placed="centre"] {
     top: auto;
@@ -66,6 +74,11 @@
     left: 12px;
     width: auto;
     transform: none;
+  }
+
+  .card[data-placed="top"] {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 
@@ -110,6 +123,7 @@
 }
 
 .skip,
+.skipSection,
 .next {
   min-height: 44px;
   font: var(--type-label);
@@ -128,8 +142,24 @@
   text-underline-offset: 3px;
 }
 
-.skip:hover {
+.skip:hover,
+.skipSection:hover {
   color: var(--text-heading);
+}
+
+/* The quieter of the two ways forward: same look as Skip tour, kept beside Next. */
+.skipSection {
+  padding: 0 4px;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.next:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .next {
@@ -144,6 +174,7 @@
 }
 
 .skip:focus-visible,
+.skipSection:focus-visible,
 .next:focus-visible {
   outline: 2px solid var(--seda-oxblood);
   outline-offset: 2px;

@@ -67,7 +67,7 @@ export async function Headline() {
   ];
 
   return (
-    <ul className={s.tiles}>
+    <ul className={s.tiles} data-tour="analytics-headline">
       {tiles.map((tile, index) => (
         <li
           key={tile.label}
@@ -107,7 +107,7 @@ export async function NextSteps() {
   });
 
   return (
-    <section className={`${s.card} ${m.rise}`} aria-labelledby="todo">
+    <section className={`${s.card} ${m.rise}`} aria-labelledby="todo" data-tour="analytics-todo">
       <h2 id="todo" className={s.cardTitle}>
         What to do next
       </h2>
@@ -143,7 +143,7 @@ export async function SalesOverTime() {
   const days = await readSales(30);
 
   return (
-    <section className={`${s.card} ${m.rise}`} aria-labelledby="sales">
+    <section className={`${s.card} ${m.rise}`} aria-labelledby="sales" data-tour="analytics-sales">
       <div className={s.cardHead}>
         <h2 id="sales" className={s.cardTitle}>
           Sales over time
@@ -182,7 +182,11 @@ export async function Funnel() {
     .sort((a, b) => a.value / a.of - b.value / b.of)[0];
 
   return (
-    <section className={`${s.card} ${m.rise}`} aria-labelledby="funnel">
+    <section
+      className={`${s.card} ${m.rise}`}
+      aria-labelledby="funnel"
+      data-tour="analytics-funnel"
+    >
       <h2 id="funnel" className={s.cardTitle}>
         Funnel
       </h2>
@@ -238,7 +242,7 @@ export async function WhatSells() {
   ]);
 
   return (
-    <div className={s.grid}>
+    <div className={s.grid} data-tour="analytics-sells">
       <section className={`${s.card} ${m.rise}`} aria-labelledby="pieces">
         <h2 id="pieces" className={s.cardTitle}>
           Most viewed pieces
@@ -327,7 +331,7 @@ export async function WhereTheyGo() {
   );
 
   return (
-    <div className={s.grid}>
+    <div className={s.grid} data-tour="analytics-visits">
       <section className={`${s.card} ${m.rise}`} aria-labelledby="pages">
         <h2 id="pages" className={s.cardTitle}>
           Most visited pages

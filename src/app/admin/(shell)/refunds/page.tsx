@@ -30,7 +30,7 @@ export default async function RefundsPage() {
         </p>
       </div>
 
-      <ul className={s.tiles}>
+      <ul className={s.tiles} data-tour="refund-tiles">
         <li className={s.tile}>
           <span className={s.tileLabel}>Returned</span>
           <span className={s.tileValue}>{formatNaira(returned)}</span>
@@ -43,7 +43,7 @@ export default async function RefundsPage() {
         </li>
       </ul>
 
-      <section className={s.card}>
+      <section className={s.card} data-tour="refund-list">
         <h2 className={s.cardTitle}>Everything requested</h2>
 
         {refunds.length === 0 ? (

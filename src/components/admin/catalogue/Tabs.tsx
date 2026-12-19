@@ -22,13 +22,14 @@ export function Tabs() {
   ).sort((a, b) => b.href.length - a.href.length)[0];
 
   return (
-    <nav className={s.tabs} aria-label="Catalogue sections">
+    <nav className={s.tabs} aria-label="Catalogue sections" data-tour="catalogue-tabs">
       {TABS.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           className={s.tab}
           aria-current={current?.href === tab.href ? "page" : undefined}
+          data-tour={`tab:${tab.href}`}
         >
           {tab.label}
         </Link>
