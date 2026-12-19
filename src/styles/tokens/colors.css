@@ -49,8 +49,11 @@
 /* --- Semantic: text --- */
 --text-body:var(--seda-n-800);
 --text-heading:var(--seda-oxblood);
---text-muted:var(--seda-n-500);
---text-subtle:var(--seda-n-400);
+/* Muted and subtle text sit between n-500 and n-600 so small type still
+   clears WCAG AA (4.5:1) on every light surface, sunken included. n-400 and
+   n-500 stay for lines, icons and large type. */
+--text-muted:#5F554B;
+--text-subtle:#6E6358;
 --text-on-inverse:var(--seda-cream);
 --text-on-inverse-muted:rgba(255,250,232,.72);
 --text-link:var(--seda-oxblood);
