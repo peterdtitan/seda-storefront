@@ -10,6 +10,8 @@ import { retryEmail } from "@/lib/orders/emails";
 import { moveFulfilment } from "@/lib/orders/fulfilment";
 import type { EmailKind } from "@/lib/email/customer";
 
+const RESENDABLE: EmailKind[] = ["order_confirmation", "out_for_delivery", "delivered"];
+
 export type MoveState =
   { status: "idle" } | { status: "done"; message: string } | { status: "error"; message: string };
 
@@ -58,6 +60,9 @@ export async function resendEmail(_previous: MoveState, formData: FormData): Pro
 
   const reference = String(formData.get("reference") ?? "");
   const kind = String(formData.get("kind") ?? "") as EmailKind;
+  if (!RESENDABLE.includes(kind)) {
+    return { status: "error", message: "That is not an email this order sends." };
+  }
 
   const cleared = await retryEmail(reference, kind);
   if (!cleared) {
