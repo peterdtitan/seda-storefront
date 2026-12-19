@@ -50,6 +50,20 @@
   background: var(--surface-sunken);
 }
 
+/* Two photographs: the second matches the first's height instead of leaving a gap
+   under it. */
+.secondaryTall {
+  grid-row: span 2;
+  height: auto;
+}
+
+.noPhoto {
+  display: grid;
+  place-items: center;
+  font: var(--type-body-sm);
+  color: var(--text-muted);
+}
+
 .gallery :global(img) {
   object-fit: cover;
 }
@@ -231,18 +245,33 @@
     display: block;
   }
 
+  /* Phone: the first photograph full width, the rest in pairs below at a garment's
+     own proportions. A full-width strip 180px tall cropped every one to a band. */
   .gallery {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
   }
 
   .hero {
-    height: 400px;
+    grid-column: 1 / -1;
     grid-row: auto;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    max-height: 70vh;
   }
 
-  .secondary {
-    height: 180px;
+  .secondary,
+  .secondaryTall {
+    grid-row: auto;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+
+  /* An odd one out at the end takes the full width rather than leaving a hole. */
+  .secondary:nth-child(even):last-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 4 / 5;
+    max-height: 70vh;
   }
 
   .detail {

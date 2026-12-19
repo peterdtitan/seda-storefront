@@ -115,6 +115,9 @@ export function ImageField({
             type="file"
             className={s.file}
             accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif"
+            aria-label={
+              preview ? `Replace the photograph: ${label}` : `Choose a photograph: ${label}`
+            }
             disabled={pending}
             onChange={(event) => choose(event.target.files?.[0])}
           />
@@ -129,9 +132,10 @@ export function ImageField({
             placeholder="Indigo resist-dyed cargos, worn with a cream shirt"
             disabled={!value?.assetId}
             aria-invalid={altError ? true : undefined}
+            aria-describedby={`${id}-alt-hint`}
             onChange={(event) => value && onChange({ ...value, alt: event.target.value })}
           />
-          <span className={s.hint}>
+          <span className={s.hint} id={`${id}-alt-hint`}>
             For someone who cannot see it. Describe the garment and the cloth, not the mood.
           </span>
 

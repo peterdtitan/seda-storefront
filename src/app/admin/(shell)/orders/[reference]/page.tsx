@@ -35,6 +35,18 @@ export async function generateMetadata({
   return { title: `Order ${reference}` };
 }
 
+/** History rows read as sentences, not column values. Unknown kinds fall back to
+ * the raw value so nothing recorded is ever hidden. */
+const EVENT_LABEL: Record<string, string> = {
+  fulfilment: "Fulfilment",
+  refund_requested: "Refund requested",
+  refund_unconfirmed: "Refund unconfirmed",
+  refund_closed: "Refund settled by hand",
+  email_failed: "Email failed",
+  payment_mismatch: "Payment did not match",
+  payment_recovered: "Payment recovered",
+};
+
 export default async function OrderDetailPage({
   params,
 }: {
@@ -304,7 +316,7 @@ export default async function OrderDetailPage({
                   {when(event.at)}
                 </time>
                 <span className={s.eventWhat}>
-                  {event.kind}
+                  {EVENT_LABEL[event.kind] ?? event.kind}
                   {event.fromValue && event.toValue && (
                     <>
                       {" "}

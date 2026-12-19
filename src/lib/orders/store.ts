@@ -92,48 +92,97 @@ export async function findOrder(reference: string): Promise<OrderRow | null> {
  * The where clause is the guard: Paystack retries webhooks, and the callback page
  * verifies independently, so this runs more than once per order by design. Restricting
  * it to pending makes the second run a no-op instead of a second fulfilment. */
+export type PaidOutcome = "paid" | "already" | "mismatch" | "missing";
+
+/** The statuses a confirmed payment may lift an order out of. "failed" and
+ * "abandoned" are in the list because Paystack lets a shopper retry on the same
+ * reference: a first card can fail, or the callback page can be opened early, and
+ * a later success must still make the order paid, or we are holding money for an
+ * order nobody will ship. */
+const PAYABLE = ["pending", "failed", "abandoned"] as const;
+
+/**
+ * Records a payment Paystack has confirmed. Called by the webhook, the callback
+ * page and reconciliation, which can all arrive at once for the same reference.
+ *
+ * The row is locked for the decision, so exactly one caller sees "paid" (and goes
+ * on to count the sale) and every other one sees "already". A payment that does
+ * not match the order (amount or currency) is never fulfilled, and is written to
+ * the order's history so it shows up under Payments instead of only in a log.
+ */
 export async function markPaid(input: {
   reference: string;
   amountKobo: number;
+  /** Paystack's currency code. Every order is initialised in NGN. */
+  currency?: string | null;
   paystackStatus: string;
   paidAt: string | null;
   channel: string | null;
   gatewayResponse: string | null;
   raw: unknown;
-}): Promise<"paid" | "already" | "mismatch" | "missing"> {
+}): Promise<PaidOutcome> {
   const sql = requireSql();
 
-  const [order] = await sql<{ status: string; total_kobo: string }[]>`
-    select status, total_kobo from orders where reference = ${input.reference}
-  `;
-  if (!order) return "missing";
-  if (order.status === "paid") return "already";
+  return sql.begin(async (tx) => {
+    const [order] = await tx<{ id: string; status: string; total_kobo: string }[]>`
+      select id, status, total_kobo from orders
+      where reference = ${input.reference}
+      for update
+    `;
+    if (!order) return "missing" as const;
+    if (!(PAYABLE as readonly string[]).includes(order.status)) return "already" as const;
 
-  // If the amount paid is not the amount we asked for, do not fulfil. This is the
-  // check that catches a tampered initialise call or a mis-keyed manual payment.
-  if (BigInt(order.total_kobo) !== BigInt(input.amountKobo)) {
-    console.error("[paystack] amount mismatch", {
-      reference: input.reference,
-      expected: order.total_kobo,
-      got: input.amountKobo,
-    });
-    return "mismatch";
-  }
+    const amountOk =
+      Number.isSafeInteger(input.amountKobo) &&
+      BigInt(order.total_kobo) === BigInt(input.amountKobo);
+    const currencyOk = !input.currency || input.currency.toUpperCase() === "NGN";
 
-  await sql`
-    update orders set
-      status = 'paid',
-      paystack_status = ${input.paystackStatus},
-      paid_at = ${input.paidAt ? new Date(input.paidAt) : new Date()},
-      channel = ${input.channel},
-      gateway_response = ${input.gatewayResponse},
-      raw_event = ${sql.json(input.raw as never)}
-    where reference = ${input.reference} and status = 'pending'
-  `;
+    if (!amountOk || !currencyOk) {
+      const note = `Paystack confirmed ${input.amountKobo} ${input.currency ?? "NGN"} (kobo); the order is for ${order.total_kobo} NGN.`;
+      console.error("[paystack] payment does not match order", {
+        reference: input.reference,
+        expected: order.total_kobo,
+        got: input.amountKobo,
+        currency: input.currency,
+      });
+      // Once per order: the callback page can be reloaded and the webhook retried,
+      // and one line in the history says everything a second one would.
+      await tx`
+        insert into order_events (order_id, kind, from_value, to_value, note, meta)
+        select ${order.id}, 'payment_mismatch', ${order.status}, ${String(input.amountKobo)},
+               ${note}, ${tx.json({ currency: input.currency ?? null } as never)}
+        where not exists (
+          select 1 from order_events where order_id = ${order.id} and kind = 'payment_mismatch'
+        )
+      `;
+      return "mismatch" as const;
+    }
 
-  return "paid";
+    await tx`
+      update orders set
+        status = 'paid',
+        paystack_status = ${input.paystackStatus},
+        paid_at = ${input.paidAt ? new Date(input.paidAt) : new Date()},
+        channel = ${input.channel},
+        gateway_response = ${input.gatewayResponse},
+        raw_event = ${tx.json(input.raw as never)}
+      where id = ${order.id}
+    `;
+
+    if (order.status !== "pending") {
+      await tx`
+        insert into order_events (order_id, kind, from_value, to_value, note)
+        values (${order.id}, 'payment_recovered', ${order.status}, 'paid',
+                'Paystack confirmed a payment after the order was marked unpaid.')
+      `;
+    }
+
+    return "paid" as const;
+  });
 }
 
+/** Only Paystack's "failed" belongs here. "abandoned" means the shopper has not paid
+ * yet and still can, so it stays pending; markPaid lifts a failed order regardless. */
 export async function markFailed(reference: string, gatewayResponse: string | null) {
   const sql = requireSql();
   await sql`

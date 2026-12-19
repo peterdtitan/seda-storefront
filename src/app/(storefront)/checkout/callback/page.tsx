@@ -20,7 +20,7 @@ type SearchParams = Promise<{ reference?: string; trxref?: string }>;
 
 export default async function CheckoutCallback({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const reference = params.reference ?? params.trxref ?? "";
+  const reference = String(params.reference ?? params.trxref ?? "").slice(0, 100);
 
   if (!reference) {
     return (
@@ -36,38 +36,89 @@ export default async function CheckoutCallback({ searchParams }: { searchParams:
     );
   }
 
+  // Nothing is asked of Paystack for a reference we never issued: this page is public,
+  // and every verify is a call against our rate limit.
+  const before = await findOrder(reference);
+  if (!before) {
+    return (
+      <StateMessage
+        as="h1"
+        eyebrow="Order"
+        title="We could not find that order"
+        body={
+          <>
+            We have no order with the reference {reference}. If you were charged, email us with it
+            and we will sort it out.
+          </>
+        }
+      >
+        <Cta href="/shop">Back to the shop</Cta>
+        <Outline href="/contact">Get in touch</Outline>
+      </StateMessage>
+    );
+  }
+
   // This page is reachable by anyone with a URL, so nothing in it is trusted. The
   // truth comes from Paystack, asked server side, and is reconciled against what we
   // recorded when the order was created.
-  const verified = await verifyTransaction(reference);
+  let mismatch = false;
+  let verifiedStatus: string | null = null;
 
-  if (verified?.status === "success") {
-    const outcome = await markPaid({
-      reference,
-      amountKobo: verified.amountKobo,
-      paystackStatus: verified.status,
-      paidAt: verified.paidAt,
-      channel: verified.channel,
-      gatewayResponse: verified.gatewayResponse,
-      raw: verified,
-    });
+  if (before.status !== "paid" && before.status !== "refunded") {
+    const verified = await verifyTransaction(reference);
+    verifiedStatus = verified?.status ?? null;
 
-    // The shopper often lands here before Paystack's webhook arrives, so this is
-    // frequently the first thing to learn about the payment.
-    if (outcome === "paid" || outcome === "already") {
-      await fulfilOrder({
+    if (verified?.status === "success") {
+      const outcome = await markPaid({
         reference,
-        totalKobo: verified.amountKobo,
-        firstTransition: outcome === "paid",
+        amountKobo: verified.amountKobo,
+        currency: verified.currency,
+        paystackStatus: verified.status,
+        paidAt: verified.paidAt,
+        channel: verified.channel,
+        gatewayResponse: verified.gatewayResponse,
+        raw: verified,
       });
+
+      // The shopper often lands here before Paystack's webhook arrives, so this is
+      // frequently the first thing to learn about the payment.
+      if (outcome === "paid" || outcome === "already") {
+        await fulfilOrder({
+          reference,
+          totalKobo: verified.amountKobo,
+          firstTransition: outcome === "paid",
+        });
+      }
+      mismatch = outcome === "mismatch";
+    } else if (verified?.status === "failed") {
+      // Only a definite failure. "abandoned" means the shopper has not finished and
+      // still can; marking it failed here would let anyone with the link do it early.
+      await markFailed(reference, verified.gatewayResponse);
     }
-  } else if (verified && verified.status !== "ongoing" && verified.status !== "pending") {
-    await markFailed(reference, verified.gatewayResponse);
   }
 
-  const order = await findOrder(reference);
+  const order = (await findOrder(reference)) ?? before;
 
-  if (order?.status === "paid") {
+  if (order.status === "refunded") {
+    return (
+      <StateMessage
+        as="h1"
+        eyebrow="Order"
+        title="This order was refunded"
+        body={
+          <>
+            The payment for {order.reference} has been returned to you. If something looks wrong,
+            get in touch with the reference.
+          </>
+        }
+      >
+        <Cta href="/shop">Back to the shop</Cta>
+        <Outline href="/contact">Get in touch</Outline>
+      </StateMessage>
+    );
+  }
+
+  if (order.status === "paid") {
     return (
       <>
         <ClearBag />
@@ -88,6 +139,57 @@ export default async function CheckoutCallback({ searchParams }: { searchParams:
     );
   }
 
+  if (mismatch) {
+    // Money moved, but not the amount this order is for. Never tell this shopper
+    // "nothing was taken", and never invite a second payment.
+    return (
+      <StateMessage
+        as="h1"
+        eyebrow="Payment"
+        tone="fault"
+        title="We received a payment we need to check"
+        body={
+          <>
+            Paystack has confirmed a payment for reference {reference}, but it does not match the
+            order total, so we have paused the order. Please do not pay again. We will email you
+            shortly, or you can reach us now with the reference.
+          </>
+        }
+      >
+        <Outline href="/contact">Get in touch</Outline>
+      </StateMessage>
+    );
+  }
+
+  // Paystack unreachable, or a transfer or USSD payment still on its way. The money
+  // may well be moving: saying "nothing was taken" here is how a shopper ends up
+  // paying twice. The webhook (or the daily reconciliation) finishes the order.
+  const unsettled =
+    verifiedStatus === null ||
+    ["ongoing", "pending", "processing", "queued"].includes(verifiedStatus);
+
+  if (unsettled && order.status === "pending") {
+    return (
+      <StateMessage
+        as="h1"
+        eyebrow="Payment"
+        title="We are confirming your payment"
+        body={
+          <>
+            Paystack has not confirmed reference {reference} yet. This usually takes a minute,
+            longer for a bank transfer. Please do not pay again: we will email {order.email} the
+            moment it lands.
+          </>
+        }
+      >
+        <Cta href={`/checkout/callback?reference=${encodeURIComponent(reference)}`}>
+          Check again
+        </Cta>
+        <Outline href="/contact">Get in touch</Outline>
+      </StateMessage>
+    );
+  }
+
   return (
     <StateMessage
       as="h1"
@@ -96,8 +198,9 @@ export default async function CheckoutCallback({ searchParams }: { searchParams:
       title="That payment did not go through"
       body={
         <>
-          Nothing has been taken. Your bag is still here if you would like to try again — and if you
-          think you were charged, email us with the reference {reference} and we will check.
+          Paystack has not taken any money for this order. Your bag is still here if you would like
+          to try again — and if you think you were charged, email us with the reference {reference}{" "}
+          and we will check.
         </>
       }
     >

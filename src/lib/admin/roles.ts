@@ -10,9 +10,9 @@ import type { Role } from "@/lib/auth/store";
 export const ROLES: Role[] = ["content", "refunds", "delivery", "finance", "owner"];
 
 export const ROLE_BLURB: Record<Role, string> = {
-  content: "Catalogue, copy, lookbook and imagery. Sees analytics.",
-  refunds: "Refund requests and returns, and the orders behind them.",
-  delivery: "Fulfilment and shipping status. Moves orders and emails customers.",
+  content: "Catalogue, copy, lookbook and imagery. Sees analytics and the newsletter list.",
+  refunds: "Refund requests and returns, the orders behind them, and customer messages.",
+  delivery: "Fulfilment and shipping status. Moves orders, emails customers, answers messages.",
   finance: "Read-only across orders, payments, refunds and payouts.",
   owner: "All of the above, plus inviting people and requesting a payout.",
 };

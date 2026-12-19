@@ -350,6 +350,10 @@
 }
 
 .file {
+  /* A file input is as wide as its button plus "No file chosen", which on a phone
+     is wider than the column beside the thumbnail. */
+  width: 100%;
+  max-width: 100%;
   font-size: var(--fs-xs, 0.75rem);
   color: var(--text-muted);
 }

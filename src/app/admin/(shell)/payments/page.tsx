@@ -19,12 +19,18 @@ export const metadata: Metadata = { title: "Payments" };
 export const dynamic = "force-dynamic";
 
 const CONCERN_TITLE: Record<string, string> = {
+  mismatch: "Paid the wrong amount",
   stuck_pending: "Pending for a while",
   no_webhook: "No webhook recorded",
   stock_error: "Stock did not move",
 };
 
+/** Money first: a wrong amount outranks a slow webhook. */
+const CONCERN_ORDER = ["mismatch", "stuck_pending", "stock_error", "no_webhook"];
+
 const CONCERN_BLURB: Record<string, string> = {
+  mismatch:
+    "Paystack took money that does not match the order, so it was not fulfilled or marked paid. Contact the customer, then refund it from the Paystack dashboard or settle the difference.",
   stuck_pending:
     "Reached the payment page and never came back. Check with the provider below to find out which were actually paid.",
   no_webhook:
@@ -86,38 +92,40 @@ async function Concerns() {
     <>
       {Object.keys(grouped).length > 0 && (
         <div className={s.concerns}>
-          {Object.entries(grouped).map(([kind, rows], index) => (
-            <section
-              key={kind}
-              className={`${s.card} ${m.rise}`}
-              style={{ "--i": index } as React.CSSProperties}
-              aria-labelledby={`c-${kind}`}
-            >
-              <div className={s.cardHead}>
-                <h2 id={`c-${kind}`} className={s.cardTitle}>
-                  {CONCERN_TITLE[kind]}
-                </h2>
-                <span className={s.count}>{rows.length}</span>
-              </div>
-              <p className={s.quiet}>{CONCERN_BLURB[kind]}</p>
+          {Object.entries(grouped)
+            .sort(([a], [b]) => CONCERN_ORDER.indexOf(a) - CONCERN_ORDER.indexOf(b))
+            .map(([kind, rows], index) => (
+              <section
+                key={kind}
+                className={`${s.card} ${m.rise}`}
+                style={{ "--i": index } as React.CSSProperties}
+                aria-labelledby={`c-${kind}`}
+              >
+                <div className={s.cardHead}>
+                  <h2 id={`c-${kind}`} className={s.cardTitle}>
+                    {CONCERN_TITLE[kind]}
+                  </h2>
+                  <span className={s.count}>{rows.length}</span>
+                </div>
+                <p className={s.quiet}>{CONCERN_BLURB[kind]}</p>
 
-              <ul className={s.flagList}>
-                {rows.slice(0, 8).map((row) => (
-                  <li key={`${kind}-${row.reference}`} className={s.flagRow}>
-                    <Link href={`/admin/orders/${row.reference}`} className={s.flagRef}>
-                      {row.name}
-                    </Link>
-                    <span className={s.flagMoney}>{formatNaira(row.totalKobo)}</span>
-                    <time className={s.flagWhen} dateTime={row.placedAt}>
-                      {dateAndTime(row.placedAt)}
-                    </time>
-                    {row.detail && <span className={s.flagDetail}>{row.detail}</span>}
-                  </li>
-                ))}
-              </ul>
-              {rows.length > 8 && <p className={s.quiet}>and {rows.length - 8} more</p>}
-            </section>
-          ))}
+                <ul className={s.flagList}>
+                  {rows.slice(0, 8).map((row) => (
+                    <li key={`${kind}-${row.reference}`} className={s.flagRow}>
+                      <Link href={`/admin/orders/${row.reference}`} className={s.flagRef}>
+                        {row.name}
+                      </Link>
+                      <span className={s.flagMoney}>{formatNaira(row.totalKobo)}</span>
+                      <time className={s.flagWhen} dateTime={row.placedAt}>
+                        {dateAndTime(row.placedAt)}
+                      </time>
+                      {row.detail && <span className={s.flagDetail}>{row.detail}</span>}
+                    </li>
+                  ))}
+                </ul>
+                {rows.length > 8 && <p className={s.quiet}>and {rows.length - 8} more</p>}
+              </section>
+            ))}
         </div>
       )}
 

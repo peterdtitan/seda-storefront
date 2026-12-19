@@ -22,6 +22,7 @@ type PaystackWebhook = {
     id?: number;
     reference?: string;
     amount?: number;
+    currency?: string;
     status?: string;
     paid_at?: string | null;
     channel?: string | null;
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
       const outcome = await markPaid({
         reference,
         amountKobo: body.data?.amount ?? 0,
+        currency: body.data?.currency ?? null,
         paystackStatus: body.data?.status ?? "success",
         paidAt: body.data?.paid_at ?? null,
         channel: body.data?.channel ?? null,

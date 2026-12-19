@@ -53,6 +53,8 @@ export async function sendEmail(input: {
   subject: string;
   html: string;
   text: string;
+  /** Where a reply goes, when it should not come back to the shop's sender. */
+  replyTo?: string;
 }): Promise<Sent> {
   if (!resend) {
     if (!isDevelopment) {
@@ -70,6 +72,7 @@ export async function sendEmail(input: {
     subject: input.subject,
     html: input.html,
     text: input.text,
+    ...(input.replyTo ? { replyTo: input.replyTo } : {}),
   });
 
   if (error) throw new Error(`Resend refused it: ${error.message}`);

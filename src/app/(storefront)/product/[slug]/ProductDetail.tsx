@@ -145,6 +145,17 @@ export function ProductDetail({
     <>
       <div className={s.columns}>
         <div className={s.gallery}>
+          {images.length === 0 && (
+            // An unphotographed colourway still needs its column, or the details
+            // slide left and the page reads as broken.
+            <div
+              className={`${s.hero} ${s.heroAlone} ${s.noPhoto}`}
+              role="img"
+              aria-label={`${product.name} in ${colourway?.name ?? ""}: photograph coming soon`}
+            >
+              <span aria-hidden="true">Photograph coming soon</span>
+            </div>
+          )}
           {images[0] && (
             <div className={[s.hero, images.length < 2 ? s.heroAlone : ""].join(" ")}>
               <SanityImage
@@ -156,13 +167,18 @@ export function ProductDetail({
               />
             </div>
           )}
-          {images.slice(1, 3).map((image, i) => (
-            <div key={image.asset?._id ?? i} className={s.secondary}>
+          {/* Every photograph of the colourway, not just the first three: the rest
+              flow on in pairs beneath. */}
+          {images.slice(1).map((image, i) => (
+            <div
+              key={image.asset?._id ?? image.asset?._ref ?? i}
+              className={[s.secondary, images.length === 2 ? s.secondaryTall : ""].join(" ")}
+            >
               <SanityImage
                 image={image}
-                sizes="(max-width: 768px) 95vw, 22vw"
+                sizes="(max-width: 768px) 48vw, 22vw"
                 fill
-                alt={image?.alt || ""}
+                alt={image?.alt || `${product.name} in ${colourway?.name ?? ""}, view ${i + 2}`}
               />
             </div>
           ))}
@@ -239,7 +255,30 @@ export function ProductDetail({
             )
           )}
 
-          <div className={s.tabs} role="tablist">
+          <div
+            className={s.tabs}
+            role="tablist"
+            aria-label="About this piece"
+            onKeyDown={(event) => {
+              // The tabs pattern: arrows move between tabs, Home and End jump to the
+              // ends, and only the selected tab sits in the Tab order.
+              const index = TABS.indexOf(tab);
+              const next =
+                event.key === "ArrowRight"
+                  ? (index + 1) % TABS.length
+                  : event.key === "ArrowLeft"
+                    ? (index - 1 + TABS.length) % TABS.length
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? TABS.length - 1
+                        : -1;
+              if (next < 0) return;
+              event.preventDefault();
+              setTab(TABS[next]);
+              document.getElementById(`tab-${TABS[next]}`)?.focus();
+            }}
+          >
             {TABS.map((name) => (
               <button
                 key={name}
@@ -248,6 +287,7 @@ export function ProductDetail({
                 id={`tab-${name}`}
                 aria-selected={tab === name}
                 aria-controls={`panel-${name}`}
+                tabIndex={tab === name ? 0 : -1}
                 onClick={() => setTab(name)}
                 className={[s.tab, tab === name ? s.tabActive : ""].filter(Boolean).join(" ")}
               >
@@ -255,14 +295,19 @@ export function ProductDetail({
               </button>
             ))}
           </div>
-          <div
-            className={s.tabPanel}
-            role="tabpanel"
-            id={`panel-${tab}`}
-            aria-labelledby={`tab-${tab}`}
-          >
-            {tabCopy[tab]}
-          </div>
+          {TABS.map((name) => (
+            <div
+              key={name}
+              className={s.tabPanel}
+              role="tabpanel"
+              id={`panel-${name}`}
+              aria-labelledby={`tab-${name}`}
+              tabIndex={0}
+              hidden={tab !== name}
+            >
+              {tabCopy[name]}
+            </div>
+          ))}
         </div>
       </div>
     </>

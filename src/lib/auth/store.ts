@@ -241,8 +241,12 @@ export async function consumeVerificationToken(
 }
 
 /** Housekeeping. Expired rows are harmless but there is no reason to keep them. */
-export async function purgeExpired() {
+export async function purgeExpired(): Promise<{ sessions: number; tokens: number }> {
   const sql = requireSql();
-  await sql`delete from admin_sessions where expires_at < now()`;
-  await sql`delete from admin_verification_tokens where expires_at < now() - interval '7 days'`;
+  const sessions = await sql`delete from admin_sessions where expires_at < now()`;
+  // A week of grace: the sign-in throttle counts recent link requests, and a used or
+  // expired link is still worth seeing for a few days when someone says theirs failed.
+  const tokens =
+    await sql`delete from admin_verification_tokens where expires_at < now() - interval '7 days'`;
+  return { sessions: sessions.count, tokens: tokens.count };
 }

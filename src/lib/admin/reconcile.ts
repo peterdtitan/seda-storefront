@@ -22,7 +22,7 @@ export type Reconciliation = {
 };
 
 /** How many references one run will verify. Paystack is rate limited and this is a
- * button a person presses, not a cron — a bounded pass that returns quickly beats an
+ * button a person presses (and a daily cron) — a bounded pass that returns quickly beats an
  * exhaustive one that times out. */
 const BATCH = 25;
 
@@ -46,10 +46,17 @@ export async function reconcile(): Promise<Reconciliation> {
 
   const candidates = await sql<{ reference: string; status: string; total_kobo: string }[]>`
     select reference, status, total_kobo from orders
-    where status = 'pending'
-      and placed_at < now() - interval '30 minutes'
-      and placed_at > now() - interval '30 days'
-    order by placed_at desc
+    where (
+        status = 'pending'
+        and placed_at < now() - interval '30 minutes'
+        and placed_at > now() - interval '30 days'
+      ) or (
+        -- A shopper can retry a failed card on the same reference, and a success
+        -- after the failure is money we hold for an order marked unpaid.
+        status in ('failed', 'abandoned')
+        and placed_at > now() - interval '3 days'
+      )
+    order by (status = 'pending') desc, placed_at desc
     limit ${BATCH}
   `;
 
@@ -85,6 +92,7 @@ export async function reconcile(): Promise<Reconciliation> {
       const outcome = await markPaid({
         reference: order.reference,
         amountKobo: verified.amountKobo,
+        currency: verified.currency,
         paystackStatus: verified.status,
         paidAt: verified.paidAt,
         channel: verified.channel,
@@ -119,7 +127,7 @@ export async function reconcile(): Promise<Reconciliation> {
       continue;
     }
 
-    if (verified.status === "failed") {
+    if (verified.status === "failed" && ours === "pending") {
       await markFailed(order.reference, verified.gatewayResponse);
       findings.push({
         ...base,

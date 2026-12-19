@@ -46,6 +46,16 @@ export function ShopGrid({
   const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState<Sort>(initialSort);
 
+  // A link to /shop?category=… while already on /shop (the footer's) changes the
+  // props but not the state, so the grid stayed on the old filter. Follow the URL
+  // whenever it moves; the chips' own router.replace lands on the same values.
+  const [fromUrl, setFromUrl] = useState({ category: initialCategory, sort: initialSort });
+  if (fromUrl.category !== initialCategory || fromUrl.sort !== initialSort) {
+    setFromUrl({ category: initialCategory, sort: initialSort });
+    setCategory(initialCategory);
+    setSort(initialSort);
+  }
+
   const visible = useMemo(() => {
     const filtered =
       category === "all" ? cards : cards.filter((card) => card.categorySlug === category);

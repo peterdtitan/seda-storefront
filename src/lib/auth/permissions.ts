@@ -20,12 +20,16 @@ export type Permission =
   | "payouts.request"
   | "analytics.read"
   | "catalogue.write"
+  | "messages.handle"
+  | "audience.read"
   | "staff.manage";
 
 const BY_ROLE: Record<Role, Permission[]> = {
-  content: ["catalogue.write", "analytics.read"],
-  refunds: ["orders.read", "refunds.read", "refunds.write"],
-  delivery: ["orders.read", "orders.fulfil"],
+  // The newsletter list is the content team's audience; customer messages go to the
+  // people who can actually act on them (an order, a refund, a parcel).
+  content: ["catalogue.write", "analytics.read", "audience.read"],
+  refunds: ["orders.read", "refunds.read", "refunds.write", "messages.handle"],
+  delivery: ["orders.read", "orders.fulfil", "messages.handle"],
   // Read-only across orders, payments and payouts. Money is visible to finance and
   // moved by an owner; the two are not the same job.
   finance: ["orders.read", "payments.read", "refunds.read", "payouts.read", "analytics.read"],
@@ -39,6 +43,8 @@ const BY_ROLE: Record<Role, Permission[]> = {
     "payouts.request",
     "analytics.read",
     "catalogue.write",
+    "messages.handle",
+    "audience.read",
     "staff.manage",
   ],
 };

@@ -173,6 +173,17 @@
     height: 420px;
   }
 
+  /* On a phone the copy sits at the bottom, under the light end of the desktop's
+     sideways gradient; darken from the bottom up instead. */
+  .heroScrim {
+    background: linear-gradient(
+      0deg,
+      rgba(20, 16, 14, 0.8) 0%,
+      rgba(20, 16, 14, 0.45) 55%,
+      rgba(20, 16, 14, 0.12) 100%
+    );
+  }
+
   .heroCopy {
     left: 20px;
     right: 20px;

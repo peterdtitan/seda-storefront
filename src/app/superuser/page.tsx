@@ -7,6 +7,7 @@ import { isLiveKey, isPaystackConfigured } from "@/lib/paystack/client";
 import { isProductionSite, siteOrigin } from "@/lib/site";
 import { sanityAccess } from "@/sanity/lib/writeClient";
 import { dateAndTime as when } from "@/lib/admin/when";
+import { databaseEndpoint } from "@/lib/db";
 
 import s from "./panels.module.css";
 
@@ -34,7 +35,17 @@ export default async function PlatformPage() {
   const totalBytes = sizes.reduce((total, row) => total + row.bytes, 0);
 
   const services = [
-    { name: "Database", state: "Neon Postgres", good: true },
+    {
+      name: "Database",
+      state: {
+        pooled: "Neon Postgres, through the pooler",
+        direct:
+          "Neon Postgres, direct endpoint — switch DATABASE_URL to the -pooler host in Vercel so a busy hour cannot run out of connections",
+        other: "Postgres (not Neon)",
+        none: "DATABASE_URL is not set",
+      }[databaseEndpoint],
+      good: databaseEndpoint === "pooled" || databaseEndpoint === "other",
+    },
     {
       name: "Payments",
       state: !isPaystackConfigured ? "no key" : isLiveKey ? "live" : "test mode",
@@ -91,7 +102,12 @@ export default async function PlatformPage() {
         <li className={s.tile}>
           <span className={s.tileLabel}>Storage</span>
           <span className={s.tileValue}>{bytes(totalBytes)}</span>
-          <span className={s.tileNote}>{sizes.length} tables</span>
+          {/* Neon's free plan stops writes at 0.5 GB. Analytics is the table that
+              grows; the daily housekeeping keeps it to a little over a year. */}
+          <span className={s.tileNote}>
+            {sizes.length} tables · {Math.round((totalBytes / (512 * 1024 ** 2)) * 100)}% of the
+            free 0.5 GB
+          </span>
         </li>
       </ul>
 

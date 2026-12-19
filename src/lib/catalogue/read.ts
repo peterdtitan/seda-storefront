@@ -25,13 +25,41 @@ import type { CategoryInput, CopyInput, ImageInput, LookInput, ProductInput } fr
  * in between — including a stock decrement from an order that landed mid-edit.
  */
 
+/** Thrown when Sanity refuses the key mid-session (revoked, rotated, or swapped in
+ * .env). The panel's error boundary catches it; its "try again" re-renders the
+ * catalogue layout, whose access check then explains the problem in words. */
+export class CatalogueKeyRefused extends Error {
+  constructor() {
+    super(
+      "Sanity refused this deployment's catalogue key (SANITY_API_WRITE_TOKEN). It is wrong, revoked, or from another project. Reload once it is fixed.",
+    );
+    this.name = "CatalogueKeyRefused";
+  }
+}
+
 function db() {
-  if (!canWriteToSanity || !writeClient) {
+  const client = writeClient;
+  if (!canWriteToSanity || !client) {
     throw new Error(
       "SANITY_API_WRITE_TOKEN is not set — the catalogue editor cannot read or write.",
     );
   }
-  return writeClient;
+  return {
+    async fetch<T>(query: string, params: Record<string, unknown> = {}): Promise<T> {
+      try {
+        return await client.fetch<T>(query, params);
+      } catch (error) {
+        const status = (error as { statusCode?: number })?.statusCode;
+        if (status === 401 || status === 403) {
+          // The access check said "ok" a few minutes ago and is no longer true. Forget
+          // it, so the next page load shows the plain explanation instead of a crash.
+          lastGood = 0;
+          throw new CatalogueKeyRefused();
+        }
+        throw error;
+      }
+    },
+  };
 }
 
 export const catalogueIsWritable = () => canWriteToSanity;

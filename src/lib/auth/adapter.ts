@@ -108,7 +108,13 @@ export function neonAdapter(): Adapter {
     },
 
     async createVerificationToken({ identifier, token, expires }) {
-      await createVerificationToken({ email: identifier, token, expires });
+      // A stranger's address gets no row. Nothing could be done with one, and storing
+      // it let anyone with a script fill the table (and Neon's free storage) through
+      // the public sign-in form. sendVerificationRequest declines them separately.
+      const staff = await findUserByEmail(identifier);
+      if (staff && staff.status !== "suspended") {
+        await createVerificationToken({ email: identifier, token, expires });
+      }
       return { identifier, token, expires };
     },
 

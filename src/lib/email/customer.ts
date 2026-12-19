@@ -2,7 +2,7 @@ import "server-only";
 
 import { formatNaira } from "@/lib/money";
 
-import { itemsTable, shell } from "./layout";
+import { escapeHtml, itemsTable, shell, unescapeHtml } from "./layout";
 import { sendEmail, type Sent } from "./send";
 
 export type EmailKind = "order_confirmation" | "out_for_delivery" | "delivered";
@@ -24,17 +24,20 @@ function firstName(name: string) {
 }
 
 function plain(html: string) {
-  return html
-    .replace(/<li[^>]*>/g, "- ")
-    .replace(/<\/li>/g, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return unescapeHtml(
+    html
+      .replace(/<li[^>]*>/g, "- ")
+      .replace(/<\/li>/g, "\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
+  );
 }
 
 function build(kind: EmailKind, order: CustomerOrder) {
-  const who = firstName(order.name);
-  const where = [order.address, order.city].filter(Boolean).join(", ");
+  // Typed by the customer at checkout: escaped before it goes anywhere near the HTML.
+  const who = escapeHtml(firstName(order.name));
+  const where = escapeHtml([order.address, order.city].filter(Boolean).join(", "));
 
   if (kind === "order_confirmation") {
     const body =
