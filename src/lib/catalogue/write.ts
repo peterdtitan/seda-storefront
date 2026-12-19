@@ -227,10 +227,9 @@ export async function setProductActive(id: string, active: boolean): Promise<Sav
  * product and without quoting a revision per row. */
 export async function setProductOrder(entries: { id: string; order: number }[]) {
   const ids = entries.map((entry) => entry.id);
-  const products = await db().fetch<number>(
-    groq`count(*[_id in $ids && _type == "product"])`,
-    { ids },
-  );
+  const products = await db().fetch<number>(groq`count(*[_id in $ids && _type == "product"])`, {
+    ids,
+  });
   if (products !== new Set(ids).size || entries.some((e) => !Number.isFinite(e.order))) {
     throw new Error("Only products can be reordered.");
   }

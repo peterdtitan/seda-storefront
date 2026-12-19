@@ -61,7 +61,10 @@ try {
     process.exit(0);
   }
 
-  const email = argv.find((a) => a.includes("@"))?.trim().toLowerCase();
+  const email = argv
+    .find((a) => a.includes("@"))
+    ?.trim()
+    .toLowerCase();
   if (!email) {
     console.error("Give an email address. See the header of this file for examples.");
     process.exit(1);
