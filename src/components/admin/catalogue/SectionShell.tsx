@@ -11,6 +11,7 @@ export function SectionShell({
   pending,
   dirty,
   onSave,
+  tour,
   children,
 }: {
   title: string;
@@ -19,10 +20,12 @@ export function SectionShell({
   pending: boolean;
   dirty: boolean;
   onSave: () => void;
+  /** A `data-tour` marker for the welcome tour to point at. */
+  tour?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={s.card}>
+    <section className={s.card} data-tour={tour}>
       <div className={s.cardHead}>
         <h2 className={s.cardTitle}>{title}</h2>
         {dirty && <span className={s.dirty}>Unsaved</span>}

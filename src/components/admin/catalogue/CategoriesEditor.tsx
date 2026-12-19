@@ -25,7 +25,7 @@ export function CategoriesEditor({ rows }: { rows: CategoryRow[] }) {
 
   return (
     <>
-      <section className={s.card}>
+      <section className={s.card} data-tour="categories-list">
         <div className={s.cardHead}>
           <h2 className={s.cardTitle}>
             {rows.length} {rows.length === 1 ? "category" : "categories"}

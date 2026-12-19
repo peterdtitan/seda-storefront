@@ -60,6 +60,7 @@ function Announcement({ initial }: { initial: CopyInput["announcement"] }) {
 
   return (
     <SectionShell
+      tour="content-first"
       title="Announcement bar"
       note="The line above the header, on every page. Between drops switch it off rather than deleting the text — it is kept for next time."
       state={form.state}

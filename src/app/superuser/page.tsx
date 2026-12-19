@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 
 import { liveSessions, pulse, tableSizes, wounds } from "@/lib/admin/platform";
 import { requireSuperuser } from "@/lib/auth/superuser";
-import { isEmailConfigured, isSandboxSender } from "@/lib/email/send";
+import { isEmailConfigured, isSandboxSender, isValidSender } from "@/lib/email/send";
 import { isLiveKey, isPaystackConfigured } from "@/lib/paystack/client";
 import { isProductionSite, siteOrigin } from "@/lib/site";
+import { sanityAccess } from "@/sanity/lib/writeClient";
 import { dateAndTime as when } from "@/lib/admin/when";
 
 import s from "./panels.module.css";
@@ -22,11 +23,12 @@ function bytes(value: number) {
 export default async function PlatformPage() {
   await requireSuperuser();
 
-  const [beat, sizes, sessions, problems] = await Promise.all([
+  const [beat, sizes, sessions, problems, sanity] = await Promise.all([
     pulse(),
     tableSizes(),
     liveSessions(),
     wounds(),
+    sanityAccess(),
   ]);
 
   const totalBytes = sizes.reduce((total, row) => total + row.bytes, 0);
@@ -42,10 +44,25 @@ export default async function PlatformPage() {
       name: "Email",
       state: !isEmailConfigured
         ? "no key — nothing sends"
-        : isSandboxSender
-          ? "test sender — only reaches the Resend account owner"
-          : "Resend",
-      good: isEmailConfigured && !isSandboxSender,
+        : !isValidSender
+          ? "EMAIL_FROM has no address — nothing sends"
+          : isSandboxSender
+            ? "test sender — only reaches the Resend account owner"
+            : "Resend",
+      good: isEmailConfigured && isValidSender && !isSandboxSender,
+    },
+    {
+      // The catalogue editor's only credential. Staff never sign in to Sanity, so if
+      // this is wrong nobody can add a product — Studio is not a fallback for them.
+      name: "Catalogue",
+      state: {
+        ok: "Sanity token can read and write",
+        missing: "no SANITY_API_WRITE_TOKEN — the catalogue cannot load",
+        rejected: "Sanity rejects SANITY_API_WRITE_TOKEN — the catalogue cannot load",
+        "read-only": "token is read-only — saves will fail (needs Editor)",
+        unreachable: "Sanity did not answer",
+      }[sanity],
+      good: sanity === "ok",
     },
     { name: "Origin", state: siteOrigin, good: isProductionSite },
   ];

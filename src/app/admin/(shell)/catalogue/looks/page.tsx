@@ -21,7 +21,7 @@ export default async function LooksPage() {
             One look renders large at the top, the rest fill the grid beneath it in number order.
           </p>
         </div>
-        <Link className={s.primary} href="/admin/catalogue/looks/new">
+        <Link className={s.primary} href="/admin/catalogue/looks/new" data-tour="looks-add">
           Add a look
         </Link>
       </div>

@@ -110,7 +110,7 @@ export default async function FulfilmentPage() {
         <p className={s.lede}>Everything paid for and not yet delivered.</p>
       </div>
 
-      <div className={s.queues}>
+      <div className={s.queues} data-tour="fulfilment-queues">
         {QUEUES.map((queue, index) => (
           <Suspense key={queue.key} fallback={<PanelSkeleton rows={3} />}>
             <Queue queue={queue} index={index} />

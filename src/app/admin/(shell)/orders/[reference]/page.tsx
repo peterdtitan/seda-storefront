@@ -92,7 +92,7 @@ export default async function OrderDetailPage({
         </p>
       )}
 
-      <section className={s.card} aria-labelledby="fulfilment">
+      <section className={s.card} aria-labelledby="fulfilment" data-tour="order-fulfilment">
         <h2 id="fulfilment" className={s.cardTitle}>
           Fulfilment
         </h2>
@@ -107,7 +107,7 @@ export default async function OrderDetailPage({
         />
       </section>
 
-      <section className={s.card} aria-labelledby="emails">
+      <section className={s.card} aria-labelledby="emails" data-tour="order-emails">
         <h2 id="emails" className={s.cardTitle}>
           Emails to the customer
         </h2>
@@ -135,7 +135,7 @@ export default async function OrderDetailPage({
         )}
       </section>
 
-      <div className={s.columns}>
+      <div className={s.columns} data-tour="order-details">
         <section className={s.card} aria-labelledby="items">
           <h2 id="items" className={s.cardTitle}>
             What was bought
@@ -244,7 +244,7 @@ export default async function OrderDetailPage({
       </div>
 
       {showRefunds && (
-        <section className={s.card} aria-labelledby="refunds">
+        <section className={s.card} aria-labelledby="refunds" data-tour="order-refunds">
           <h2 id="refunds" className={s.cardTitle}>
             Refunds
           </h2>
@@ -277,7 +277,7 @@ export default async function OrderDetailPage({
         </section>
       )}
 
-      <section className={s.card} aria-labelledby="history">
+      <section className={s.card} aria-labelledby="history" data-tour="order-history">
         <h2 id="history" className={s.cardTitle}>
           History
         </h2>

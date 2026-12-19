@@ -50,7 +50,7 @@ async function Results({ params }: { params: Search }) {
       </p>
 
       {orders.length === 0 ? (
-        <p className={s.empty}>
+        <p className={s.empty} data-tour="order-list">
           {filtered ? (
             <>
               Nothing here. <Link href="/admin/orders">Clear the filters</Link> to see everything.
@@ -60,10 +60,14 @@ async function Results({ params }: { params: Search }) {
           )}
         </p>
       ) : (
-        <ul className={s.list}>
-          {orders.map((order) => (
+        <ul className={s.list} data-tour="order-list">
+          {orders.map((order, index) => (
             <li key={order.reference} className={s.row}>
-              <Link href={`/admin/orders/${order.reference}`} className={s.rowMain}>
+              <Link
+                href={`/admin/orders/${order.reference}`}
+                className={s.rowMain}
+                data-tour={index === 0 ? "order-row" : undefined}
+              >
                 <span className={s.rowName}>{order.name}</span>
                 <span className={s.rowSub}>
                   {order.reference} · {order.items} {order.items === 1 ? "item" : "items"}

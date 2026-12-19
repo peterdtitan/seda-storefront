@@ -99,7 +99,7 @@ async function Recent() {
   const orders = await recentOrders();
 
   return (
-    <section className={`${s.panel} ${m.rise}`} aria-labelledby="recent">
+    <section className={`${s.panel} ${m.rise}`} aria-labelledby="recent" data-tour="recent">
       <div className={s.panelHead}>
         <h2 id="recent" className={s.panelTitle}>
           Recent orders

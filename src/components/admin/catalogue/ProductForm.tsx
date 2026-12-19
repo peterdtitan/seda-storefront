@@ -109,7 +109,7 @@ export function ProductForm({
           <h2 className={s.cardTitle}>The garment</h2>
           {/* Absolute, and only once the garment exists.
               Relative would resolve against admin.pieceofseda.com, where the
-              middleware turns /product/x into /admin/product/x and nothing answers.
+              the proxy turns /product/x into /admin/product/x and nothing answers.
               The id gate matters too: the slug fills in as soon as a name is typed,
               so on the create form this used to offer a link to a page that had not
               been written yet. */}
