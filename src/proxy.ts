@@ -57,10 +57,7 @@ function storefront(response: NextResponse): NextResponse {
   response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()",
-  );
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=()");
   return response;
 }
 

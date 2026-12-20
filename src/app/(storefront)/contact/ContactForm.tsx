@@ -72,9 +72,11 @@ export function ContactForm() {
           required
         />
 
+        {/* A trap for bots. Named so that no browser's autofill recognises it: the
+            old "company" field was filled from people's saved address cards. */}
         <div className={s.honeypot} aria-hidden="true">
-          <label htmlFor="contact-company">Company</label>
-          <input id="contact-company" name="company" tabIndex={-1} autoComplete="off" />
+          <label htmlFor="contact-hp">Leave this empty</label>
+          <input id="contact-hp" name="seda_hp" tabIndex={-1} autoComplete="off" />
         </div>
 
         <SubmitButton />

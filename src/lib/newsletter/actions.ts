@@ -19,7 +19,11 @@ export async function joinNewsletter(
   formData: FormData,
 ): Promise<NewsletterState> {
   // Bots fill every field they find; a human never sees this one.
-  if (String(formData.get("website") ?? "").length > 0) return { status: "joined" };
+  // Named so no browser autofills it (a "website" or "company" field can be).
+  if (String(formData.get("seda_hp") ?? "").length > 0) {
+    console.warn("[newsletter] hidden field filled; not added");
+    return { status: "joined" };
+  }
 
   const email = String(formData.get("email") ?? "")
     .trim()

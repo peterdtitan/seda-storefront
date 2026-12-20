@@ -46,8 +46,8 @@ export function NewsletterForm() {
             aria-describedby={state.status === "error" ? "newsletter-error" : undefined}
           />
           <div className={s.honeypot} aria-hidden="true">
-            <label htmlFor="newsletter-website">Website</label>
-            <input id="newsletter-website" name="website" tabIndex={-1} autoComplete="off" />
+            <label htmlFor="newsletter-hp">Leave this empty</label>
+            <input id="newsletter-hp" name="seda_hp" tabIndex={-1} autoComplete="off" />
           </div>
           <Join />
         </form>
