@@ -58,8 +58,14 @@ export async function submitContactRequest(
   const email = String(formData.get("email") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
 
-  // Bots fill every field they find; a human never sees this one.
-  if (String(formData.get("company") ?? "").length > 0) return { status: "sent" };
+  // Bots fill every field they find; a human never sees this one. It used to be
+  // called "company", which browsers autofill from a saved address card, so real
+  // customers tripped it and their messages were thrown away while the page said
+  // "thank you". Now a tripped trap is still saved, filed as spam, and not emailed:
+  // a person can find it under Messages → Recently closed; nothing is lost.
+  const trapped =
+    String(formData.get("seda_hp") ?? "").length > 0 ||
+    String(formData.get("company") ?? "").length > 0;
 
   const fields = { name, email, message };
 
@@ -111,15 +117,20 @@ export async function submitContactRequest(
 
     const head = await headers();
     await sql`
-      insert into contact_requests (name, email, message, country, user_agent)
+      insert into contact_requests (name, email, message, status, country, user_agent)
       values (
         ${name},
         ${email},
         ${message},
+        ${trapped ? "spam" : "new"},
         ${head.get("x-vercel-ip-country")},
         ${head.get("user-agent")?.slice(0, 512) ?? null}
       )
     `;
+    if (trapped) {
+      console.warn("[contact] hidden field filled; saved as spam", { email });
+      return { status: "sent" };
+    }
     // After the response: the shopper should not wait on a mail provider.
     after(() => notifyStudio({ name, email, message }));
     return { status: "sent" };
