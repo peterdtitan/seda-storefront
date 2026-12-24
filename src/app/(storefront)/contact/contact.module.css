@@ -110,6 +110,17 @@
   overflow: hidden;
 }
 
+.privacy {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--text-muted);
+}
+
+.privacy a {
+  color: inherit;
+  border-bottom-color: currentColor;
+}
+
 .feedback {
   font: var(--type-body-sm);
   margin-top: var(--space-3);

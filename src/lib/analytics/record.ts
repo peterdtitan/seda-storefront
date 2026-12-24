@@ -1,5 +1,7 @@
 import "server-only";
 
+import { POLICY } from "@/lib/legal";
+
 import { isClientEventName, type StoredEvent } from "./events";
 import { sql, warnUnconfigured } from "./db";
 
@@ -101,7 +103,7 @@ export async function recordEvents(events: StoredEvent[], context: RequestContex
 /** How long raw events are kept. The reports look back thirty days; a little over a
  * year leaves room for a year-on-year comparison without the table outgrowing Neon's
  * free storage. */
-const RETENTION_DAYS = 400;
+const RETENTION_DAYS = POLICY.retention.analyticsDays;
 /** Per run, so the daily job stays short and never holds a long lock. */
 const PURGE_BATCH = 20_000;
 

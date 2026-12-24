@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { purgeOldMessages } from "@/lib/admin/messages";
 import { reconcile } from "@/lib/admin/reconcile";
 import { purgeOldAnalytics } from "@/lib/analytics/record";
 import { purgeExpired } from "@/lib/auth/store";
@@ -37,10 +38,11 @@ export async function GET(request: Request) {
 
   // Each job runs even if another throws: a Paystack outage must not stop the
   // purge, and a purge error must not stop payment recovery.
-  const [payments, purged, analytics] = await Promise.allSettled([
+  const [payments, purged, analytics, messages] = await Promise.allSettled([
     reconcile(),
     purgeExpired(),
     purgeOldAnalytics(),
+    purgeOldMessages(),
   ]);
 
   const recovered =
@@ -56,6 +58,7 @@ export async function GET(request: Request) {
     ["reconcile", payments],
     ["purge", purged],
     ["analytics", analytics],
+    ["messages", messages],
   ] as const) {
     if (result.status === "rejected") console.error(`[cron] ${job} failed`, result.reason);
   }
@@ -63,13 +66,14 @@ export async function GET(request: Request) {
   if (mismatched.length) console.error("[cron] payments that do not match their order", mismatched);
 
   const body = {
-    ok: [payments, purged, analytics].every((r) => r.status === "fulfilled"),
+    ok: [payments, purged, analytics, messages].every((r) => r.status === "fulfilled"),
     reconcile:
       payments.status === "fulfilled"
         ? { checked: payments.value.checked, recovered, mismatched }
         : "failed",
     purged: purged.status === "fulfilled" ? purged.value : "failed",
     analytics: analytics.status === "fulfilled" ? analytics.value : "failed",
+    messages: messages.status === "fulfilled" ? messages.value : "failed",
   };
   console.info("[cron] housekeeping", JSON.stringify(body));
   return Response.json(body, { status: body.ok ? 200 : 500 });

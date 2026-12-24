@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 import { Cta } from "@/components/ui/Button";
 import { Rule } from "@/components/ui/Rule";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { Display, Eyebrow } from "@/components/ui/Text";
 import { CART_COOKIE, parseCart } from "@/lib/cart/types";
+import { sizeLabel } from "@/lib/catalogue/sizes";
 import { formatNaira } from "@/lib/money";
 import { priceCart } from "@/lib/orders/price";
 
@@ -56,7 +58,7 @@ export default async function CheckoutPage() {
               <div>
                 <div className={s.lineName}>{line.productName}</div>
                 <div className={s.lineMeta}>
-                  {line.colourName} · {line.size} · ×{line.quantity}
+                  {line.colourName} · {sizeLabel(line.size)} · ×{line.quantity}
                 </div>
               </div>
               <span className="seda-tabular">{formatNaira(line.lineKobo)}</span>
@@ -75,6 +77,10 @@ export default async function CheckoutPage() {
               {priced.deliveryKobo === 0 ? "Free — Lagos" : formatNaira(priced.deliveryKobo)}
             </span>
           </div>
+          <p className={s.deliveryNote}>
+            Outside Lagos, we email you the delivery fee for your address after you order. Nothing
+            is sent until you agree to it. <Link href="/shipping">Shipping details</Link>
+          </p>
 
           <Rule style={{ margin: "20px 0" }} />
 

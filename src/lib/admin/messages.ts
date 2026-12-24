@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireSql, sql } from "@/lib/db";
+import { POLICY } from "@/lib/legal";
 
 /** The contact form's inbox, and the newsletter list. */
 
@@ -175,4 +176,17 @@ export async function unsubscribe(email: string): Promise<boolean> {
     where lower(email) = lower(${email}) and unsubscribed_at is null
   `;
   return rows.count > 0;
+}
+
+/** Contact messages are kept this long, as the privacy notice promises, then deleted
+ * by the daily housekeeping job. An order or a refund keeps its own record; a message
+ * that old has done its work. */
+export async function purgeOldMessages(): Promise<{ messages: number }> {
+  const db = sql;
+  if (!db) return { messages: 0 };
+  const rows = await db`
+    delete from contact_requests
+    where received_at < now() - make_interval(months => ${POLICY.retention.messagesMonths})
+  `;
+  return { messages: rows.count };
 }

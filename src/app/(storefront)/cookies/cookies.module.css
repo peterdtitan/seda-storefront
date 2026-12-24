@@ -1,0 +1,17 @@
+.settings {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 20px;
+  border: 1px solid var(--action-secondary-border, var(--border-strong));
+  background: transparent;
+  color: var(--text-heading);
+  font: var(--type-ui-label, var(--type-label));
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.settings:hover {
+  background: var(--surface-sunken);
+}

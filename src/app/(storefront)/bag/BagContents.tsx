@@ -12,6 +12,7 @@ import { track } from "@/lib/analytics/track";
 import { useCart } from "@/lib/cart/CartProvider";
 import { lineKey } from "@/lib/cart/types";
 import type { Colourway, Product } from "@/lib/catalogue";
+import { ONE_SIZE } from "@/lib/catalogue/sizes";
 import { formatNaira } from "@/lib/money";
 
 import s from "./bag.module.css";
@@ -121,7 +122,7 @@ export function BagContents({ products }: { products: Product[] }) {
                 {line.product.name}
               </Link>
               <div className={s.lineMeta}>
-                {line.colourway.name} · Size {line.size}
+                {line.colourway.name} · {line.size === ONE_SIZE ? "One size" : `Size ${line.size}`}
               </div>
 
               <div className={s.lineControls}>
@@ -158,7 +159,7 @@ export function BagContents({ products }: { products: Product[] }) {
                     removeRefs.current[index] = node;
                   }}
                   className={s.remove}
-                  aria-label={`Remove ${line.product.name}, ${line.colourway.name}, size ${line.size}`}
+                  aria-label={`Remove ${line.product.name}, ${line.colourway.name}, ${line.size === ONE_SIZE ? "one size" : `size ${line.size}`}`}
                   onClick={() => {
                     remove(line.key);
                     announce(`${line.product.name} removed from your bag.`);
@@ -210,10 +211,10 @@ export function BagContents({ products }: { products: Product[] }) {
           <span>Delivery</span>
           <span>Free — Lagos</span>
         </div>
-        <div className={s.summaryRow}>
-          <span>Duties</span>
-          <span>Calculated at checkout</span>
-        </div>
+        <p className={s.deliveryNote}>
+          Outside Lagos, we email you the delivery fee for your address after you order, before
+          anything is sent. <Link href="/shipping">Shipping details</Link>
+        </p>
 
         <Rule style={{ margin: "20px 0" }} />
 

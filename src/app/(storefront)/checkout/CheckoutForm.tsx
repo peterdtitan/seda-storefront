@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -80,6 +81,11 @@ export function CheckoutForm({ total }: { total: string }) {
 
       <p className={s.note}>
         You will be taken to our secure payment page. Card, bank transfer and USSD are accepted.
+      </p>
+      <p className={s.note}>
+        By paying you agree to our <Link href="/terms">terms of sale</Link> and{" "}
+        <Link href="/returns">returns policy</Link>. We use your details to take payment and deliver
+        your order, as our <Link href="/privacy">privacy notice</Link> explains.
       </p>
     </form>
   );
