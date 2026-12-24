@@ -1,0 +1,78 @@
+.banner {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 60;
+  width: min(440px, calc(100vw - 40px));
+  padding: 22px 22px 20px;
+  background: var(--seda-ink);
+  color: var(--seda-cream);
+  border: 1px solid var(--border-on-inverse);
+  box-shadow: var(--shadow-modal);
+}
+
+.heading {
+  margin: 0;
+  font: var(--type-eyebrow);
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--seda-cream);
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--seda-ochre);
+  outline-offset: 4px;
+}
+
+.copy,
+.status {
+  margin: 10px 0 0;
+  font: var(--type-body-sm);
+  color: var(--seda-cream);
+}
+
+.status {
+  color: var(--text-on-inverse-muted);
+}
+
+.copy a {
+  color: var(--seda-cream);
+  border-bottom-color: currentColor;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.button {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 12px 14px;
+}
+
+@media (max-width: 480px) {
+  .banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    padding: 18px 16px 16px;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}
