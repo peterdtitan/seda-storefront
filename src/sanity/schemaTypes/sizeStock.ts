@@ -1,6 +1,6 @@
 import { defineField, defineType } from "sanity";
 
-import { SIZES } from "@/lib/catalogue/sizes";
+import { ONE_SIZE, SIZES, sizeLabel } from "@/lib/catalogue/sizes";
 
 /**
  * One size's stock inside one colourway. Real counts, not a boolean: the product
@@ -15,7 +15,7 @@ export const sizeStock = defineType({
       name: "size",
       type: "string",
       options: {
-        list: SIZES.map((s) => ({ title: s, value: s })),
+        list: [...SIZES, ONE_SIZE].map((s) => ({ title: sizeLabel(s), value: s })),
         layout: "radio",
         direction: "horizontal",
       },
@@ -32,7 +32,7 @@ export const sizeStock = defineType({
   preview: {
     select: { size: "size", quantity: "quantity" },
     prepare: ({ size, quantity }) => ({
-      title: size,
+      title: size ? sizeLabel(size) : size,
       subtitle: quantity > 0 ? `${quantity} in stock` : "Sold out",
     }),
   },

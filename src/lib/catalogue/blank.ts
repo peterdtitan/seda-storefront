@@ -1,5 +1,5 @@
 import { newKey } from "./keys";
-import { SIZES } from "./sizes";
+import { sizesFor, type Sizing } from "./sizes";
 import type { ColourwayInput, LookInput, ProductInput } from "./types";
 
 /**
@@ -20,6 +20,7 @@ export function blankProduct(categoryId: string): ProductInput {
     // Not 0. An empty price box should read as unanswered, and zero is an answer that
     // happens to mean the garment is free.
     priceKobo: NaN,
+    sizing: "sized",
     description: "",
     details: "",
     care: "",
@@ -30,7 +31,7 @@ export function blankProduct(categoryId: string): ProductInput {
   };
 }
 
-export function blankColourway(): ColourwayInput {
+export function blankColourway(sizing: Sizing = "sized"): ColourwayInput {
   return {
     key: newKey(),
     name: "",
@@ -39,7 +40,7 @@ export function blankColourway(): ColourwayInput {
     images: [],
     // Every size present from the start. The schema requires a row each, and asking
     // the owner to add four rows before they can save is a rule pretending to be work.
-    stock: SIZES.map((size) => ({ size, quantity: 0 })),
+    stock: sizesFor(sizing).map((size) => ({ size, quantity: 0 })),
   };
 }
 

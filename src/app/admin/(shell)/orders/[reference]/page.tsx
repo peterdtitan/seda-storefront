@@ -6,6 +6,7 @@ import { Badge } from "@/components/admin/Status";
 import { FULFILMENT_LABEL, type FulfilmentStatus } from "@/lib/admin/orderStatus";
 import { findOrderDetail } from "@/lib/admin/orders";
 import { requirePermission } from "@/lib/auth/permissions";
+import { sizeLabel } from "@/lib/catalogue/sizes";
 import { emailStates } from "@/lib/orders/emails";
 import { refundableKobo, refundsFor } from "@/lib/orders/refunds";
 import { CloseRefund } from "../../refunds/CloseRefund";
@@ -160,7 +161,7 @@ export default async function OrderDetailPage({
                 <span className={s.itemName}>
                   {item.productName}
                   <span className={s.itemVariant}>
-                    {item.colourName} · {item.size}
+                    {item.colourName} · {sizeLabel(item.size)}
                   </span>
                 </span>
                 <span className={s.itemQty}>×{item.quantity}</span>

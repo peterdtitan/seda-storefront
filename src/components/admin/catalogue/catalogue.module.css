@@ -567,3 +567,20 @@
   font-weight: 500;
   color: var(--status-danger);
 }
+
+/* ---------- sizing ---------- */
+
+.sizing {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.sizingOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 4px;
+}

@@ -1,4 +1,4 @@
-import type { Size } from "./sizes";
+import type { Size, Sizing } from "./sizes";
 
 /**
  * The shapes the editor forms hand back.
@@ -40,6 +40,8 @@ export type ProductInput = {
   active: boolean;
   order: number;
   priceKobo: number;
+  /** S to XL, or a single "One size" row per colourway (bags, one-size pieces). */
+  sizing: Sizing;
   description: string;
   details: string;
   care: string;

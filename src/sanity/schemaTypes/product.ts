@@ -60,6 +60,23 @@ export const product = defineType({
       validation: (rule) => rule.required().integer().min(0),
     }),
     defineField({
+      name: "sizing",
+      description:
+        "Sized pieces carry stock for S, M, L and XL. One size is for pieces with no size at all, such as bags, or one-size-fits-all garments: each colourway then has a single stock row.",
+      type: "string",
+      options: {
+        list: [
+          { title: "Sized (S to XL)", value: "sized" },
+          { title: "One size", value: "oneSize" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+      initialValue: "sized",
+      group: "commerce",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
       name: "colourways",
       description: "One per colour. The shop grid renders a card for each.",
       type: "array",
