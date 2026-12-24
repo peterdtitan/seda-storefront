@@ -1,10 +1,11 @@
 import Link from "next/link";
 
+import { CookieSettingsButton } from "@/components/consent/CookieSettingsButton";
+import { NewsletterForm } from "@/components/newsletter/NewsletterForm";
 import { Logo } from "@/components/ui/Logo";
 import { PoweredBy } from "@/components/ui/PoweredBy";
 import { BrandBody } from "@/components/ui/Text";
 
-import { NewsletterForm } from "./NewsletterForm";
 import s from "./Footer.module.css";
 
 const COLUMNS = [
@@ -28,11 +29,19 @@ const COLUMNS = [
   {
     heading: "Help",
     items: [
-      { label: "Shipping", href: "/contact" },
-      { label: "Returns", href: "/contact" },
+      { label: "Shipping", href: "/shipping" },
+      { label: "Returns", href: "/returns" },
       { label: "Size guide", href: "/contact" },
     ],
   },
+];
+
+const LEGAL = [
+  { label: "Shipping", href: "/shipping" },
+  { label: "Returns", href: "/returns" },
+  { label: "Terms of sale", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Cookies", href: "/cookies" },
 ];
 
 export function Footer({ tagline }: { tagline: string }) {
@@ -63,9 +72,18 @@ export function Footer({ tagline }: { tagline: string }) {
 
         <div className={s.newsletter}>
           <h2 id="newsletter-heading">Newsletter</h2>
-          <NewsletterForm />
+          <NewsletterForm source="footer" labelledBy="newsletter-heading" />
         </div>
       </div>
+
+      <nav className={s.legal} aria-label="Policies">
+        {LEGAL.map((item) => (
+          <Link key={item.href} href={item.href}>
+            {item.label}
+          </Link>
+        ))}
+        <CookieSettingsButton className={s.legalButton} />
+      </nav>
 
       <div className={s.bottom}>
         <span>Wear Șèdá</span>

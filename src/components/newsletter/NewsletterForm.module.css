@@ -1,0 +1,74 @@
+/* Two tones: on the ink footer, and on the cream popup. */
+.inverse {
+  --nl-fg: var(--seda-cream);
+  --nl-muted: var(--text-on-inverse-muted);
+  --nl-border: var(--border-on-inverse);
+  --nl-error: var(--seda-rose);
+}
+
+.page {
+  --nl-fg: var(--text-body);
+  --nl-muted: var(--text-muted);
+  --nl-border: var(--border-strong);
+  --nl-error: var(--status-danger);
+}
+
+.signup {
+  display: flex;
+  width: min(100%, 380px);
+  margin-top: 14px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid var(--nl-border);
+  border-right: none;
+  padding: 12px 14px;
+  font: var(--type-body-sm);
+  color: var(--nl-fg);
+  border-radius: var(--radius-none);
+}
+
+.input::placeholder {
+  color: var(--nl-muted);
+}
+
+.join {
+  padding: 12px 18px;
+  min-height: 0;
+}
+
+.done,
+.error,
+.consent {
+  margin: 14px 0 0;
+  font: var(--type-body-sm);
+  color: var(--nl-fg);
+}
+
+.error {
+  margin-top: 8px;
+  color: var(--nl-error);
+}
+
+.consent {
+  margin-top: 10px;
+  max-width: 44ch;
+  font: var(--fw-regular) var(--fs-2xs) / 1.5 var(--font-ui);
+  color: var(--nl-muted);
+}
+
+.consent a {
+  color: var(--nl-fg);
+  border-bottom-color: currentColor;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

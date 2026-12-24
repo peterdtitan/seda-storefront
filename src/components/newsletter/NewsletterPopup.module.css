@@ -1,0 +1,75 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: none;
+  background: var(--surface-page);
+  color: var(--text-body);
+  box-shadow: var(--shadow-modal);
+}
+
+.dialog::backdrop {
+  background: rgba(16, 12, 30, 0.55);
+}
+
+.body {
+  position: relative;
+  padding: 40px 36px 32px;
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-heading);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -4px;
+}
+
+.title {
+  --disp-size: 40px;
+  margin-top: 8px;
+}
+
+.lead {
+  margin: 12px 0 0;
+  font: var(--type-body);
+  color: var(--text-body);
+  max-width: 34ch;
+}
+
+@media (max-width: 480px) {
+  .body {
+    padding: 36px 20px 24px;
+  }
+
+  .title {
+    --disp-size: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: rise var(--dur-base, 240ms) var(--ease-out, ease-out);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
