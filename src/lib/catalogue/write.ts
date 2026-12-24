@@ -126,6 +126,7 @@ function productFields(input: ProductInput) {
     active: input.active,
     order: input.order,
     priceKobo: input.priceKobo,
+    sizing: input.sizing,
     description: input.description.trim(),
     details: input.details.trim(),
     care: input.care.trim(),

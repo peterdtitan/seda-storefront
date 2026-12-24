@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 
 import { blankColourway } from "@/lib/catalogue/blank";
 import { slugify } from "@/lib/catalogue/keys";
-import { SIZES } from "@/lib/catalogue/sizes";
+import { SIZING_LABEL, SIZINGS, sizeLabel, sizesFor, type Sizing } from "@/lib/catalogue/sizes";
 import type { ColourwayInput, EditorState, ProductInput } from "@/lib/catalogue/types";
 import { summarise, validateProduct } from "@/lib/catalogue/validate";
 import { formatNaira } from "@/lib/money";
@@ -74,6 +74,23 @@ export function ProductForm({
       colourways: input.colourways.map((colour, at) =>
         at === index ? { ...colour, ...next } : colour,
       ),
+    });
+  }
+
+  /** Moving between S–XL and One size reshapes every colourway's stock rows. The two
+   * runs share no size, so the new rows start at zero for the editor to fill in: a
+   * guessed count saved as real stock would let the shop sell what is not there. */
+  function chooseSizing(sizing: Sizing) {
+    if (sizing === input.sizing) return;
+    patch({
+      sizing,
+      colourways: input.colourways.map((colour) => ({
+        ...colour,
+        stock: sizesFor(sizing).map((size) => ({
+          size,
+          quantity: colour.stock.find((row) => row.size === size)?.quantity ?? 0,
+        })),
+      })),
     });
   }
 
@@ -196,7 +213,9 @@ export function ProductForm({
           <button
             type="button"
             className={s.small}
-            onClick={() => patch({ colourways: [...input.colourways, blankColourway()] })}
+            onClick={() =>
+              patch({ colourways: [...input.colourways, blankColourway(input.sizing)] })
+            }
           >
             Add a colourway
           </button>
@@ -205,6 +224,34 @@ export function ProductForm({
           The shop grid renders a card for each one, so six garments in three colours is eighteen
           cards. Stock is counted per size, per colour.
         </p>
+
+        <fieldset className={s.sizing}>
+          <legend className={s.label}>Sizing</legend>
+          <span className={s.hint} id="sizing-hint">
+            One size is for pieces with no size, such as bags, or one-size-fits-all garments. The
+            shop then shows &ldquo;One size&rdquo; and no size buttons.
+          </span>
+          <div className={s.sizingOptions}>
+            {SIZINGS.map((option) => (
+              <label key={option} className={s.check}>
+                <input
+                  type="radio"
+                  name="sizing"
+                  value={option}
+                  checked={input.sizing === option}
+                  aria-describedby="sizing-hint"
+                  onChange={() => chooseSizing(option)}
+                />
+                <span>{SIZING_LABEL[option]}</span>
+              </label>
+            ))}
+          </div>
+          {errors.sizing && (
+            <span className={s.error} role="alert">
+              {errors.sizing}
+            </span>
+          )}
+        </fieldset>
 
         {errors.colourways && (
           <p className={`${s.status} ${s.bad}`} role="alert">
@@ -288,13 +335,13 @@ export function ProductForm({
                 the truth.
               </span>
               <div className={s.stock} style={{ marginTop: 6 }}>
-                {SIZES.map((size) => {
+                {sizesFor(input.sizing).map((size) => {
                   const row = colour.stock.find((entry) => entry.size === size);
                   const quantity = row?.quantity ?? 0;
                   return (
                     <div key={size} className={s.stockCell}>
                       <label className={s.stockLabel} htmlFor={`${colour.key}-${size}`}>
-                        {size}
+                        {sizeLabel(size)}
                       </label>
                       <input
                         id={`${colour.key}-${size}`}
@@ -307,7 +354,7 @@ export function ProductForm({
                         value={quantity}
                         onChange={(event) =>
                           patchColourway(index, {
-                            stock: SIZES.map((each) => ({
+                            stock: sizesFor(input.sizing).map((each) => ({
                               size: each,
                               quantity:
                                 each === size

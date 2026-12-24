@@ -85,6 +85,7 @@ export const PRODUCT_QUERY = groq`{
     name,
     "slug": slug.current,
     priceKobo,
+    sizing,
     description,
     details,
     care,

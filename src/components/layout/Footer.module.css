@@ -59,49 +59,38 @@
   margin: 0;
 }
 
-.signup {
+.legal {
   display: flex;
-  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  border-top: 1px solid var(--border-on-inverse);
+  padding: 16px 0;
 }
 
-.input {
-  background: transparent;
-  border: 1px solid var(--border-on-inverse);
-  border-right: none;
-  padding: 12px 14px;
+/* 24px tall at least: the smallest target WCAG 2.2 allows. */
+.legal a,
+.legalButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   font: var(--type-body-sm);
-  color: var(--seda-cream);
-  border-radius: var(--radius-none);
-  min-width: 180px;
-}
-
-.input::placeholder {
   color: var(--text-on-inverse-muted);
+  border-bottom: 1px solid transparent;
 }
 
-.join {
-  padding: 12px 18px;
-  min-height: 0;
+.legalButton {
+  padding: 0;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  cursor: pointer;
 }
 
-.signupDone,
-.signupError {
-  margin: 14px 0 0;
-  font: var(--type-body-sm);
+.legal a:hover,
+.legalButton:hover {
   color: var(--seda-cream);
-}
-
-.signupError {
-  margin-top: 8px;
-  color: var(--seda-rose);
-}
-
-.honeypot {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  border-bottom-color: currentColor;
 }
 
 .bottom {
@@ -136,9 +125,5 @@
 
   .newsletter {
     margin-top: var(--space-6);
-  }
-
-  .input {
-    min-width: 140px;
   }
 }

@@ -1,4 +1,4 @@
-import { SIZES } from "./sizes";
+import { isSizing, sizeLabel, sizesFor } from "./sizes";
 import type {
   AnnouncementInput,
   CategoryInput,
@@ -108,6 +108,8 @@ export function validateProduct(input: ProductInput): Errors {
     errors.pairsWith = "The same piece is listed twice.";
   }
 
+  if (!isSizing(input.sizing)) errors.sizing = "Choose how this piece is sized.";
+
   if (input.colourways.length === 0) {
     errors.colourways = "A garment needs at least one colourway, or it cannot be bought.";
   }
@@ -133,10 +135,16 @@ export function validateProduct(input: ProductInput): Errors {
 
     // The schema requires a row per size rather than letting absence mean nothing,
     // because the product page prints real counts and a missing row reads as zero.
-    const sizes = colour.stock.map((row) => row.size);
-    const missing = SIZES.filter((size) => !sizes.includes(size));
-    if (missing.length) errors[`${at}.stock`] = `No row for ${missing.join(", ")}.`;
-    else if (new Set(sizes).size !== sizes.length) {
+    // Which rows belong depends on the product's sizing: S to XL, or one row.
+    const run: readonly string[] = sizesFor(input.sizing);
+    const sizes = colour.stock.map((row) => row.size as string);
+    const missing = run.filter((size) => !sizes.includes(size));
+    const extra = sizes.filter((size) => !run.includes(size));
+    if (missing.length) {
+      errors[`${at}.stock`] = `No row for ${missing.map(sizeLabel).join(", ")}.`;
+    } else if (extra.length) {
+      errors[`${at}.stock`] = `This product's sizing has no ${extra.map(sizeLabel).join(", ")}.`;
+    } else if (new Set(sizes).size !== sizes.length) {
       errors[`${at}.stock`] = "A size is listed twice.";
     }
 

@@ -18,6 +18,7 @@ import {
   topProducts,
   traffic,
 } from "@/lib/analytics/reports";
+import { sizeLabel } from "@/lib/catalogue/sizes";
 import { formatNaira } from "@/lib/money";
 
 import m from "@/components/admin/motion.module.css";
@@ -303,7 +304,7 @@ export async function WhatSells() {
           <p className={s.quiet}>No sizes chosen yet.</p>
         ) : (
           <Donut
-            slices={picked.map((row) => ({ label: row.size, value: row.picked }))}
+            slices={picked.map((row) => ({ label: sizeLabel(row.size), value: row.picked }))}
             total={String(picked.reduce((all, row) => all + row.picked, 0))}
             totalLabel="picked"
           />

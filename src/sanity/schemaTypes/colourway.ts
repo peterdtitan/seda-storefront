@@ -1,6 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 
-import { SIZES } from "@/lib/catalogue/sizes";
+import { sizesFor, isSizing } from "@/lib/catalogue/sizes";
 
 /**
  * A colourway is an object inside a product, not a document of its own: its stock
@@ -49,10 +49,15 @@ export const colourway = defineType({
       type: "array",
       of: [defineArrayMember({ type: "sizeStock" })],
       validation: (rule) =>
-        rule.required().custom((rows?: { size?: string }[]) => {
+        rule.required().custom((rows: { size?: string }[] | undefined, context) => {
+          // The product's Sizing decides which rows belong: S to XL, or one row.
+          const sizing = (context.document as { sizing?: unknown } | undefined)?.sizing;
+          const run: readonly string[] = sizesFor(isSizing(sizing) ? sizing : "sized");
           const sizes = (rows ?? []).map((row) => row.size);
-          const missing = SIZES.filter((size) => !sizes.includes(size));
+          const missing = run.filter((size) => !sizes.includes(size));
           if (missing.length) return `Missing a row for: ${missing.join(", ")}`;
+          const extra = sizes.filter((size) => !size || !run.includes(size));
+          if (extra.length) return `This product's sizing has no ${extra.join(", ")} row`;
           if (new Set(sizes).size !== sizes.length) return "Each size may only appear once";
           return true;
         }),

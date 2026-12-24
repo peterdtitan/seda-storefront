@@ -10,6 +10,7 @@ import {
 } from "@/sanity/lib/writeClient";
 
 import { SITE_COPY_ID } from "./ids";
+import { sizingOf } from "./sizes";
 import type { CategoryInput, CopyInput, ImageInput, LookInput, ProductInput } from "./types";
 
 /**
@@ -120,6 +121,7 @@ const PRODUCT_DOC = groq`*[_type == "product" && _id == $id][0]{
   "active": active == true,
   "order": coalesce(order, 0),
   "priceKobo": coalesce(priceKobo, 0),
+  sizing,
   description, details, care, shipping, research,
   "pairsWith": pairsWith[]._ref,
   colourways[]{
@@ -132,7 +134,8 @@ const PRODUCT_DOC = groq`*[_type == "product" && _id == $id][0]{
   }
 }`;
 
-type RawProduct = Omit<ProductInput, "shipping" | "research"> & {
+type RawProduct = Omit<ProductInput, "shipping" | "research" | "sizing"> & {
+  sizing: string | null;
   _id: string;
   _rev: string;
   shipping: string | null;
@@ -154,6 +157,8 @@ export async function loadProduct(id: string): Promise<Loaded<ProductInput> | nu
       active: doc.active,
       order: doc.order,
       priceKobo: doc.priceKobo,
+      // Products saved before sizing existed have no value; their stock rows say it.
+      sizing: sizingOf(doc),
       description: doc.description ?? "",
       details: doc.details ?? "",
       care: doc.care ?? "",

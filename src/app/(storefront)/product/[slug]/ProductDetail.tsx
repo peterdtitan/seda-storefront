@@ -14,10 +14,9 @@ import { useCart } from "@/lib/cart/CartProvider";
 import type { Colourway, Product } from "@/lib/catalogue";
 import { unitsInStock } from "@/lib/catalogue";
 import { formatNaira } from "@/lib/money";
+import { sizeLabel, sizesFor, sizingOf } from "@/lib/catalogue/sizes";
 
 import s from "./product.module.css";
-
-const SIZE_ORDER = ["S", "M", "L", "XL"];
 
 /** Below this, the design shows the amber stock notice. */
 const LOW_STOCK_THRESHOLD = 5;
@@ -42,6 +41,7 @@ export function ProductDetail({
   initialColour,
 }: {
   product: Product & {
+    sizing?: string | null;
     description: string;
     details: string;
     care: string;
@@ -62,17 +62,22 @@ export function ProductDetail({
     [product.colourways, colourSlug],
   );
 
+  // S to XL, or a single "One size" row (bags, one-size-fits-all pieces). A one-size
+  // piece has nothing to choose, so its only row is selected and no buttons show.
+  const oneSize = sizingOf(product) === "oneSize";
+  const sizeOrder: readonly string[] = sizesFor(oneSize ? "oneSize" : "sized");
+
   const sizes = useMemo(
     () =>
-      SIZE_ORDER.map((size) => ({
+      sizeOrder.map((size) => ({
         size,
         soldOut: stockFor(colourway, size) === 0,
       })),
-    [colourway],
+    [colourway, sizeOrder],
   );
 
   const [size, setSize] = useState<string | undefined>(
-    () => SIZE_ORDER.find((candidate) => stockFor(colourway, candidate) > 0) ?? undefined,
+    () => sizeOrder.find((candidate) => stockFor(colourway, candidate) > 0) ?? undefined,
   );
 
   const available = stockFor(colourway, size);
@@ -87,7 +92,7 @@ export function ProductDetail({
     // unavailable combination, so fall back to the first size that exists.
     const keep = size && stockFor(nextColourway, size) > 0;
     if (!keep) {
-      setSize(SIZE_ORDER.find((candidate) => stockFor(nextColourway, candidate) > 0));
+      setSize(sizeOrder.find((candidate) => stockFor(nextColourway, candidate) > 0));
     }
     setQuantity(1);
 
@@ -210,7 +215,11 @@ export function ProductDetail({
 
           <div className={s.sizeField}>
             <UiLabel className={s.fieldLabel}>Size</UiLabel>
-            <Sizes options={sizes} value={size} onChange={chooseSize} />
+            {oneSize ? (
+              <p className={s.oneSize}>One size</p>
+            ) : (
+              <Sizes options={sizes} value={size} onChange={chooseSize} />
+            )}
           </div>
 
           <div className={s.buy}>
@@ -250,7 +259,8 @@ export function ProductDetail({
             available > 0 &&
             available < LOW_STOCK_THRESHOLD && (
               <div className={s.notice}>
-                Only {available} left in {colourway?.name}, {size}.
+                Only {available} left in {colourway?.name}
+                {size && !oneSize ? `, ${sizeLabel(size)}` : ""}.
               </div>
             )
           )}

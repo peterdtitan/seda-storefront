@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
 
+import { CookieBanner } from "@/components/consent/CookieBanner";
 import { Announcement } from "@/components/layout/Announcement";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { NewsletterPopup } from "@/components/newsletter/NewsletterPopup";
 import { PageViews } from "@/components/PageViews";
 import { CartProvider } from "@/lib/cart/CartProvider";
 import { isLive, type AnnouncementCopy } from "@/lib/announcement";
@@ -32,6 +34,8 @@ export default async function StorefrontLayout({ children }: { children: React.R
           {children}
         </main>
         <Footer tagline={copy?.tagline ?? "Made in Nigeria, designed for it too."} />
+        <NewsletterPopup />
+        <CookieBanner />
       </div>
     </CartProvider>
   );

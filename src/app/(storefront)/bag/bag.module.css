@@ -154,6 +154,17 @@
   margin-top: var(--space-4);
 }
 
+.deliveryNote {
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-sm);
+  color: var(--text-muted);
+}
+
+.deliveryNote a {
+  color: var(--text-link);
+  border-bottom-color: currentColor;
+}
+
 .totalRow {
   display: flex;
   justify-content: space-between;

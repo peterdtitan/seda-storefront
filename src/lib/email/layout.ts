@@ -1,5 +1,7 @@
 import "server-only";
 
+import { ONE_SIZE } from "@/lib/catalogue/sizes";
+
 // Inlined rather than read from the token files: an email client gets one stylesheet,
 // in a <style> block or on the element, and no custom properties.
 const OXBLOOD = "#5C0D00";
@@ -86,7 +88,7 @@ export function itemsTable(
   return `<ul style="margin:0 0 4px;padding:0 0 0 18px;">${items
     .map(
       (item) =>
-        `<li style="margin:0 0 6px;">${escapeHtml(item.productName)} — ${escapeHtml(item.colourName)}, size ${escapeHtml(item.size)} ×${item.quantity}</li>`,
+        `<li style="margin:0 0 6px;">${escapeHtml(item.productName)} — ${escapeHtml(item.colourName)}, ${item.size === ONE_SIZE ? "one size" : `size ${escapeHtml(item.size)}`} ×${item.quantity}</li>`,
     )
     .join("")}</ul>`;
 }

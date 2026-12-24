@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { CART_COOKIE, parseCart } from "@/lib/cart/types";
+import { sizeLabel } from "@/lib/catalogue/sizes";
 import { priceCart } from "@/lib/orders/price";
 import { createPendingOrder, newReference } from "@/lib/orders/store";
 import { initialiseTransaction, isPaystackConfigured } from "@/lib/paystack/client";
@@ -99,7 +100,7 @@ export async function startCheckout(
       reference,
       customer_name: name,
       lines: priced.lines.map(
-        (l) => `${l.productName} / ${l.colourName} / ${l.size} x${l.quantity}`,
+        (l) => `${l.productName} / ${l.colourName} / ${sizeLabel(l.size)} x${l.quantity}`,
       ),
     },
   });

@@ -305,3 +305,10 @@
 .skeletonGap {
   margin-top: var(--space-5);
 }
+
+/* A piece with no sizes: a plain statement where the size buttons would be. */
+.oneSize {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--text-body);
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -78,6 +79,11 @@ export function ContactForm() {
           <label htmlFor="contact-hp">Leave this empty</label>
           <input id="contact-hp" name="seda_hp" tabIndex={-1} autoComplete="off" />
         </div>
+
+        <p className={s.privacy}>
+          We use your name and email only to reply to you. See our{" "}
+          <Link href="/privacy">privacy notice</Link>.
+        </p>
 
         <SubmitButton />
       </form>

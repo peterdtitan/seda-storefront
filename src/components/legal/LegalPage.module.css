@@ -1,0 +1,149 @@
+.page {
+  padding: 64px var(--gutter-page) 88px;
+}
+
+.header,
+.prose,
+.others {
+  max-width: 68ch;
+  margin-inline: auto;
+}
+
+.title {
+  --disp-size: 52px;
+  margin-top: 10px;
+}
+
+.updated {
+  margin: 14px 0 0;
+  font: var(--type-body-sm);
+  color: var(--text-muted);
+}
+
+.intro {
+  margin-top: 28px;
+  font: var(--type-brand-body);
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+
+.intro p {
+  margin: 0 0 12px;
+}
+
+.prose {
+  margin-top: 40px;
+  font: var(--type-body);
+  color: var(--text-body);
+}
+
+.prose h2 {
+  margin: 44px 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-regular);
+  font-size: 22px;
+  letter-spacing: var(--ls-heading);
+  text-transform: uppercase;
+  color: var(--text-heading);
+}
+
+.prose h3 {
+  margin: 24px 0 0;
+  font: var(--type-label);
+  font-size: var(--fs-sm);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-heading);
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose table {
+  margin: 12px 0 0;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.25em;
+}
+
+.prose li + li {
+  margin-top: 6px;
+}
+
+.prose a {
+  color: var(--text-link);
+  border-bottom-color: currentColor;
+  overflow-wrap: anywhere;
+}
+
+.prose strong {
+  font-weight: var(--fw-semibold);
+}
+
+/* Tables scroll inside themselves on a phone rather than widening the page. */
+.tableWrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+.prose th,
+.prose td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: var(--fw-medium);
+  color: var(--text-heading);
+}
+
+.others {
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.othersHeading {
+  margin: 0;
+  font: var(--type-eyebrow);
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.others ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  font: var(--type-body-sm);
+  color: var(--text-link);
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 40px;
+  }
+
+  .title {
+    --disp-size: 36px;
+  }
+}

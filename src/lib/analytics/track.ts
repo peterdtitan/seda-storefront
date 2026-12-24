@@ -1,5 +1,7 @@
 "use client";
 
+import { analyticsAllowed, onConsent, readConsent } from "@/lib/consent/client";
+
 import type { EventName, EventPayload } from "./events";
 
 const VISITOR_KEY = "seda.vid";
@@ -28,9 +30,10 @@ function readOrCreate(store: "local" | "session", key: string): string {
 }
 
 /** The ids the checkout form hands to the server, so a payment recorded server side
- * lands on the same session that browsed. */
+ * lands on the same session that browsed. Empty without analytics consent: the order
+ * still stands, it just is not joined to a browsing session. */
 export function identity(): { visitorId: string; sessionId: string } {
-  if (typeof window === "undefined") return { visitorId: "", sessionId: "" };
+  if (typeof window === "undefined" || !analyticsAllowed()) return { visitorId: "", sessionId: "" };
   return {
     visitorId: readOrCreate("local", VISITOR_KEY),
     sessionId: readOrCreate("session", SESSION_KEY),
@@ -54,6 +57,10 @@ function campaign(): Record<string, string> {
 
 let queue: Record<string, unknown>[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Events from before the visitor has answered the cookie banner. Held in memory only
+ * (no ids are written yet), sent if they accept, dropped if they decline. */
+let waiting: { name: EventName; payload: Omit<EventPayload, "name"> }[] = [];
 
 function send(batch: Record<string, unknown>[]) {
   if (batch.length === 0) return;
@@ -87,6 +94,23 @@ function flush() {
 export function track(name: EventName, payload: Omit<EventPayload, "name"> = {}) {
   if (typeof window === "undefined") return;
 
+  const consent = readConsent();
+  if (!consent) {
+    // Not answered yet. Capped so a long undecided visit cannot grow without limit.
+    if (waiting.length < 50) {
+      waiting.push({
+        name,
+        payload: {
+          ...payload,
+          path: payload.path ?? window.location.pathname,
+          referrer: payload.referrer ?? (document.referrer || undefined),
+        },
+      });
+    }
+    return;
+  }
+  if (!consent.analytics) return;
+
   const marks = campaign();
 
   queue.push({
@@ -104,7 +128,28 @@ export function track(name: EventName, payload: Omit<EventPayload, "name"> = {})
   if (queue.length >= 10) flush();
 }
 
+/** Forgets the browser's analytics ids, for a visitor who says no or changes their mind. */
+function forgetIdentity() {
+  try {
+    window.localStorage.removeItem(VISITOR_KEY);
+    window.sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Nothing stored, or storage blocked: either way nothing to remove.
+  }
+}
+
 if (typeof window !== "undefined") {
+  onConsent((consent) => {
+    const held = waiting;
+    waiting = [];
+    if (consent.analytics) {
+      for (const event of held) track(event.name, event.payload);
+    } else {
+      queue = [];
+      forgetIdentity();
+    }
+  });
+
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();
   });
