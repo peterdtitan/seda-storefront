@@ -4,7 +4,7 @@ import { newKey } from "@/lib/catalogue/keys";
 import type {
   CopyInput,
   ProcessStepInput,
-  SizeGuideRowInput,
+  SizeChartInput,
   ValueInput,
 } from "@/lib/catalogue/types";
 import {
@@ -13,6 +13,7 @@ import {
   validateHome,
   validateLookbook,
   validateShop,
+  SIZE_CHART_LIMITS,
   validateSizeGuide,
   validateStory,
 } from "@/lib/catalogue/validate";
@@ -27,7 +28,7 @@ import {
   saveStory,
 } from "@/app/admin/(shell)/catalogue/actions";
 import s from "./catalogue.module.css";
-import { SelectField, TextArea, TextField, Toggle } from "./Fields";
+import { CheckList, SelectField, TextArea, TextField, Toggle } from "./Fields";
 import { ImageField, ImageList } from "./ImageField";
 import { SectionShell } from "./SectionShell";
 import { useSection } from "./useSection";
@@ -55,7 +56,7 @@ export function ContentEditor({
       <Lookbook initial={initial.lookbook} />
       <Story initial={initial.story} />
       <Contact initial={initial.contact} />
-      <SizeGuide initial={initial.sizeGuide} />
+      <SizeGuide initial={initial.sizeGuide} products={products} />
     </>
   );
 }
@@ -639,30 +640,39 @@ function Contact({ initial }: { initial: CopyInput["contact"] }) {
 
 /* ---------- size guide ---------- */
 
-const MEASUREMENTS = [
-  { field: "chest", label: "Chest" },
-  { field: "waist", label: "Waist" },
-  { field: "hips", label: "Hips" },
-  { field: "inseam", label: "Inseam" },
-] as const;
-
-function blankRow(size = ""): SizeGuideRowInput {
-  return { key: newKey(), size, chest: "", waist: "", hips: "", inseam: "" };
+function blankChart(): SizeChartInput {
+  return {
+    key: newKey(),
+    title: "",
+    products: [],
+    columns: ["Size", "Waist (in)", "Hip (in)", "Length (in)"],
+    rows: [{ key: newKey(), cells: ["", "", "", ""] }],
+    notes: "",
+  };
 }
 
-function SizeGuide({ initial }: { initial: CopyInput["sizeGuide"] }) {
+function SizeGuide({
+  initial,
+  products,
+}: {
+  initial: CopyInput["sizeGuide"];
+  products: { value: string; label: string }[];
+}) {
   const form = useSection(initial, validateSizeGuide, saveSizeGuide);
   const { input, patch, errors } = form;
-  const rows = input.sizeGuideRows;
+  const charts = input.sizeCharts;
+  const L = SIZE_CHART_LIMITS;
 
-  function setRow(index: number, next: Partial<SizeGuideRowInput>) {
-    patch({ sizeGuideRows: rows.map((row, at) => (at === index ? { ...row, ...next } : row)) });
+  function setChart(index: number, next: Partial<SizeChartInput>) {
+    patch({
+      sizeCharts: charts.map((chart, at) => (at === index ? { ...chart, ...next } : chart)),
+    });
   }
 
   return (
     <SectionShell
       title="Size guide"
-      note="The table on the Size guide page, in centimetres. Until a row is added, the page asks shoppers to write in with their measurements instead."
+      note="One chart per garment, shown on the Size guide page. A product picked under a chart links to it from its own page. With no charts, the page asks shoppers to write in with their measurements."
       state={form.state}
       pending={form.pending}
       dirty={form.dirty}
@@ -672,7 +682,7 @@ function SizeGuide({ initial }: { initial: CopyInput["sizeGuide"] }) {
         <TextArea
           label="Introduction"
           wide
-          hint="How the pieces are cut, and whether these are body or garment measurements."
+          hint="Optional. Left empty, the page says the measurements are of the garment, in inches."
           value={input.sizeGuideIntro}
           error={errors.sizeGuideIntro}
           onChange={(sizeGuideIntro) => patch({ sizeGuideIntro })}
@@ -680,68 +690,209 @@ function SizeGuide({ initial }: { initial: CopyInput["sizeGuide"] }) {
       </div>
 
       <div className={s.rowHead} style={{ marginTop: 18 }}>
-        <h3 className={s.rowTitle}>Measurements (cm)</h3>
-        <div style={{ display: "flex", gap: 8 }}>
-          {rows.length === 0 && (
-            <button
-              type="button"
-              className={s.small}
-              onClick={() => patch({ sizeGuideRows: ["S", "M", "L", "XL"].map(blankRow) })}
-            >
-              Start with S to XL
-            </button>
-          )}
-          <button
-            type="button"
-            className={s.small}
-            disabled={rows.length >= 12}
-            onClick={() => patch({ sizeGuideRows: [...rows, blankRow()] })}
-          >
-            Add a size
-          </button>
-        </div>
+        <h3 className={s.rowTitle}>Charts</h3>
+        <button
+          type="button"
+          className={s.small}
+          disabled={charts.length >= L.charts}
+          onClick={() => patch({ sizeCharts: [...charts, blankChart()] })}
+        >
+          Add a chart
+        </button>
       </div>
-      {errors.sizeGuideRows && (
+      {errors.sizeCharts && (
         <span className={s.error} role="alert">
-          {errors.sizeGuideRows}
+          {errors.sizeCharts}
         </span>
       )}
 
-      {rows.map((row, index) => (
-        <div key={row.key} className={s.rowCard}>
-          <div className={s.rowHead}>
-            <p className={s.rowTitle}>{row.size || `Size ${index + 1}`}</p>
-            <button
-              type="button"
-              className={`${s.small} ${s.danger}`}
-              onClick={() => patch({ sizeGuideRows: rows.filter((_, at) => at !== index) })}
-            >
-              Remove
-            </button>
-          </div>
-          <div className={s.grid}>
-            <TextField
-              label="Size"
-              required
-              maxLength={20}
-              value={row.size}
-              error={errors[`sizeGuideRows.${index}.size`]}
-              onChange={(size) => setRow(index, { size })}
-            />
-            {MEASUREMENTS.map(({ field, label }) => (
-              <TextField
-                key={field}
-                label={`${label} (cm)`}
-                placeholder="e.g. 76–81"
-                maxLength={24}
-                value={row[field]}
-                error={errors[`sizeGuideRows.${index}.${field}`]}
-                onChange={(value) => setRow(index, { [field]: value })}
-              />
-            ))}
-          </div>
-        </div>
+      {charts.map((chart, c) => (
+        <ChartCard
+          key={chart.key}
+          chart={chart}
+          index={c}
+          products={products}
+          errors={errors}
+          onChange={(next) => setChart(c, next)}
+          onRemove={() => patch({ sizeCharts: charts.filter((_, at) => at !== c) })}
+        />
       ))}
     </SectionShell>
+  );
+}
+
+function ChartCard({
+  chart,
+  index,
+  products,
+  errors,
+  onChange,
+  onRemove,
+}: {
+  chart: SizeChartInput;
+  index: number;
+  products: { value: string; label: string }[];
+  errors: Record<string, string>;
+  onChange: (next: Partial<SizeChartInput>) => void;
+  onRemove: () => void;
+}) {
+  const at = `sizeCharts.${index}`;
+  const L = SIZE_CHART_LIMITS;
+  const name = chart.title || `Chart ${index + 1}`;
+
+  function setCell(r: number, i: number, value: string) {
+    onChange({
+      rows: chart.rows.map((row, at) =>
+        at === r
+          ? {
+              ...row,
+              cells: chart.columns.map((_, col) => (col === i ? value : (row.cells[col] ?? ""))),
+            }
+          : row,
+      ),
+    });
+  }
+
+  function setColumn(i: number, value: string) {
+    onChange({ columns: chart.columns.map((column, at) => (at === i ? value : column)) });
+  }
+
+  return (
+    <div className={s.rowCard}>
+      <div className={s.rowHead}>
+        <p className={s.rowTitle}>{name}</p>
+        <button type="button" className={`${s.small} ${s.danger}`} onClick={onRemove}>
+          Remove chart
+        </button>
+      </div>
+
+      <div className={s.grid}>
+        <TextField
+          label="Chart name"
+          required
+          hint="As shoppers will see it, e.g. Șèdá Dart Cargos."
+          maxLength={80}
+          value={chart.title}
+          error={errors[`${at}.title`]}
+          onChange={(title) => onChange({ title })}
+        />
+        <CheckList
+          wide
+          label="For these pieces"
+          hint="Their product pages link straight to this chart."
+          values={chart.products}
+          options={products}
+          onChange={(next) => onChange({ products: next })}
+        />
+      </div>
+
+      <div className={s.chartWrap}>
+        <table className={s.chartTable}>
+          <thead>
+            <tr>
+              {chart.columns.map((column, i) => (
+                <th key={i} scope="col">
+                  <input
+                    className={s.chartInput}
+                    aria-label={`${name}: column ${i + 1} heading`}
+                    aria-invalid={errors[`${at}.columns.${i}`] ? true : undefined}
+                    value={column}
+                    maxLength={L.cell}
+                    placeholder={i === 0 ? "Size" : "Heading"}
+                    onChange={(event) => setColumn(i, event.target.value)}
+                  />
+                </th>
+              ))}
+              <th scope="col">
+                <span className="seda-visually-hidden">Remove row</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {chart.rows.map((row, r) => (
+              <tr key={row.key}>
+                {chart.columns.map((column, i) => (
+                  <td key={i}>
+                    <input
+                      className={s.chartInput}
+                      aria-label={`${name}: ${row.cells[0] || `row ${r + 1}`}, ${column || `column ${i + 1}`}`}
+                      aria-invalid={errors[`${at}.rows.${r}.${i}`] ? true : undefined}
+                      value={row.cells[i] ?? ""}
+                      maxLength={L.cell}
+                      onChange={(event) => setCell(r, i, event.target.value)}
+                    />
+                  </td>
+                ))}
+                <td>
+                  <button
+                    type="button"
+                    className={`${s.small} ${s.danger}`}
+                    aria-label={`Remove row ${row.cells[0] || r + 1}`}
+                    onClick={() => onChange({ rows: chart.rows.filter((_, at) => at !== r) })}
+                  >
+                    ×
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {[errors[`${at}.columns`], errors[`${at}.rows`]]
+        .concat(
+          Object.entries(errors)
+            .filter(([key]) => key.startsWith(`${at}.columns.`) || key.startsWith(`${at}.rows.`))
+            .map(([, message]) => message),
+        )
+        .filter((message, i, all) => message && all.indexOf(message) === i)
+        .map((message) => (
+          <span key={message} className={s.error} role="alert">
+            {message}
+          </span>
+        ))}
+
+      <div className={s.chartActions}>
+        <button
+          type="button"
+          className={s.small}
+          disabled={chart.rows.length >= L.rows}
+          onClick={() =>
+            onChange({
+              rows: [...chart.rows, { key: newKey(), cells: chart.columns.map(() => "") }],
+            })
+          }
+        >
+          Add a row
+        </button>
+        <button
+          type="button"
+          className={s.small}
+          disabled={chart.columns.length >= L.columns}
+          onClick={() => onChange({ columns: [...chart.columns, ""] })}
+        >
+          Add a column
+        </button>
+        <button
+          type="button"
+          className={s.small}
+          disabled={chart.columns.length <= 2}
+          onClick={() => onChange({ columns: chart.columns.slice(0, -1) })}
+        >
+          Remove last column
+        </button>
+      </div>
+
+      <div className={s.grid} style={{ marginTop: 12 }}>
+        <TextArea
+          label="Fit notes"
+          wide
+          rows={4}
+          hint="One note per line. Each becomes a bullet under the chart."
+          value={chart.notes}
+          error={errors[`${at}.notes`]}
+          onChange={(notes) => onChange({ notes })}
+        />
+      </div>
+    </div>
   );
 }

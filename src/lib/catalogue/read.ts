@@ -11,7 +11,14 @@ import {
 
 import { SITE_COPY_ID } from "./ids";
 import { sizingOf } from "./sizes";
-import type { CategoryInput, CopyInput, ImageInput, LookInput, ProductInput } from "./types";
+import type {
+  CategoryInput,
+  CopyInput,
+  ImageInput,
+  LookInput,
+  ProductInput,
+  SizeChartInput,
+} from "./types";
 
 /**
  * Reads for the editor.
@@ -308,13 +315,13 @@ const COPY_DOC = groq`*[_id == $id][0]{
   },
   "sizeGuide": {
     "sizeGuideIntro": coalesce(sizeGuideIntro, ""),
-    "sizeGuideRows": sizeGuideRows[]{
+    "sizeCharts": sizeCharts[]{
       "key": _key,
-      "size": coalesce(size, ""),
-      "chest": coalesce(chest, ""),
-      "waist": coalesce(waist, ""),
-      "hips": coalesce(hips, ""),
-      "inseam": coalesce(inseam, "")
+      "title": coalesce(title, ""),
+      "products": coalesce(products[]._ref, []),
+      "columns": coalesce(columns, []),
+      "rows": coalesce(rows[]{ "key": _key, "cells": coalesce(cells, []) }, []),
+      "notes": coalesce(notes, [])
     }
   }
 }`;
@@ -360,7 +367,15 @@ export async function loadCopy(): Promise<Loaded<CopyInput>> {
       },
       sizeGuide: {
         sizeGuideIntro: doc.sizeGuide.sizeGuideIntro,
-        sizeGuideRows: doc.sizeGuide.sizeGuideRows ?? [],
+        // Notes are a list in Sanity and one-per-line in the form.
+        sizeCharts: (
+          (doc.sizeGuide.sizeCharts ?? []) as (Omit<SizeChartInput, "notes"> & {
+            notes: string[] | string;
+          })[]
+        ).map((chart) => ({
+          ...chart,
+          notes: Array.isArray(chart.notes) ? chart.notes.join("\n") : chart.notes,
+        })),
       },
     },
   };
@@ -408,6 +423,6 @@ function emptyCopy(): CopyInput {
       contactImage: null,
       shippingCopy: "",
     },
-    sizeGuide: { sizeGuideIntro: "", sizeGuideRows: [] },
+    sizeGuide: { sizeGuideIntro: "", sizeCharts: [] },
   };
 }

@@ -16,6 +16,7 @@ import type { Colourway, Product } from "@/lib/catalogue";
 import { unitsInStock } from "@/lib/catalogue";
 import { formatNaira } from "@/lib/money";
 import { sizeLabel, sizesFor, sizingOf } from "@/lib/catalogue/sizes";
+import { chartAnchor } from "@/lib/sizeGuide";
 
 import s from "./product.module.css";
 
@@ -43,6 +44,8 @@ export function ProductDetail({
 }: {
   product: Product & {
     sizing?: string | null;
+    /** The title of the size chart that lists this piece, if one does. */
+    sizeChart?: string | null;
     description: string;
     details: string;
     care: string;
@@ -217,8 +220,17 @@ export function ProductDetail({
           <div className={s.sizeField}>
             <div className={s.sizeHead}>
               <UiLabel className={s.fieldLabel}>Size</UiLabel>
-              {!oneSize && (
-                <Link href="/size-guide" className={s.sizeGuideLink}>
+              {/* Straight to this piece's own chart when there is one; the general
+                  guide otherwise, unless it is one size and there is nothing to read. */}
+              {(product.sizeChart || !oneSize) && (
+                <Link
+                  href={
+                    product.sizeChart
+                      ? `/size-guide#${chartAnchor(product.sizeChart)}`
+                      : "/size-guide"
+                  }
+                  className={s.sizeGuideLink}
+                >
                   Size guide
                 </Link>
               )}
@@ -324,6 +336,14 @@ export function ProductDetail({
               hidden={tab !== name}
             >
               {tabCopy[name]}
+              {/* Whatever the editable copy says, a shopper should know before the bag
+                  that delivery is not in the price. */}
+              {name === "shipping" && (
+                <p className={s.tabNote}>
+                  The delivery fee for your address is confirmed after checkout and billed
+                  separately. <Link href="/shipping">Shipping details</Link>
+                </p>
+              )}
             </div>
           ))}
         </div>

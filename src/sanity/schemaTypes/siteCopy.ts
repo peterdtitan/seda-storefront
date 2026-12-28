@@ -285,44 +285,77 @@ export const siteCopy = defineType({
       name: "sizeGuideIntro",
       title: "Size guide introduction",
       description:
-        "Fit notes above the table: how the pieces are cut, and whether the numbers are body or garment measurements.",
+        "Above the charts. Leave empty for the default: the measurements are of the garment, in inches.",
       type: "text",
       rows: 4,
       group: "sizeGuide",
       validation: (rule) => rule.max(1200),
     }),
     defineField({
-      name: "sizeGuideRows",
-      title: "Measurements (cm)",
-      description:
-        "One row per size. Write a range as 76–81. Leave a measurement empty where it does not apply.",
+      name: "sizeCharts",
+      title: "Size charts",
+      description: "One chart per garment, each with its own columns, rows and fit notes.",
       type: "array",
       group: "sizeGuide",
-      validation: (rule) => rule.max(12),
+      validation: (rule) => rule.max(10),
       of: [
         defineArrayMember({
           type: "object",
-          name: "sizeGuideRow",
+          name: "sizeChart",
           fields: [
             defineField({
-              name: "size",
+              name: "title",
               type: "string",
-              validation: (rule) => rule.required().max(20),
+              description: "Șèdá Dart Cargos",
+              validation: (rule) => rule.required().max(80),
             }),
-            defineField({ name: "chest", type: "string", validation: (rule) => rule.max(24) }),
-            defineField({ name: "waist", type: "string", validation: (rule) => rule.max(24) }),
-            defineField({ name: "hips", type: "string", validation: (rule) => rule.max(24) }),
-            defineField({ name: "inseam", type: "string", validation: (rule) => rule.max(24) }),
+            defineField({
+              name: "products",
+              description: "The pieces this chart is for. Their pages link straight to it.",
+              type: "array",
+              of: [defineArrayMember({ type: "reference", to: [{ type: "product" }], weak: true })],
+            }),
+            defineField({
+              name: "columns",
+              description: "The header row, left to right: Size, Waist (in), Hip (in)…",
+              type: "array",
+              of: [defineArrayMember({ type: "string" })],
+              validation: (rule) => rule.required().min(2).max(8),
+            }),
+            defineField({
+              name: "rows",
+              type: "array",
+              validation: (rule) => rule.required().min(1).max(12),
+              of: [
+                defineArrayMember({
+                  type: "object",
+                  name: "sizeChartRow",
+                  fields: [
+                    defineField({
+                      name: "cells",
+                      description: "One per column, in the same order as the header.",
+                      type: "array",
+                      of: [defineArrayMember({ type: "string" })],
+                    }),
+                  ],
+                  preview: {
+                    select: { cells: "cells" },
+                    prepare: ({ cells }: { cells?: string[] }) => ({
+                      title: (cells ?? []).join("  ·  ") || "Empty row",
+                    }),
+                  },
+                }),
+              ],
+            }),
+            defineField({
+              name: "notes",
+              title: "Fit notes",
+              type: "array",
+              of: [defineArrayMember({ type: "string" })],
+              validation: (rule) => rule.max(8),
+            }),
           ],
-          preview: {
-            select: { title: "size", chest: "chest", waist: "waist" },
-            prepare: ({ title, chest, waist }) => ({
-              title,
-              subtitle: [chest && `chest ${chest}`, waist && `waist ${waist}`]
-                .filter(Boolean)
-                .join(" · "),
-            }),
-          },
+          preview: { select: { title: "title" } },
         }),
       ],
     }),

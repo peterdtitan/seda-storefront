@@ -24,7 +24,15 @@ export default async function ContentPage() {
 
       <ContentEditor
         initial={copy.input}
-        products={products.map((row) => ({ value: row.id, label: row.name }))}
+        // A product with unpublished edits is listed once, by its published id.
+        products={[
+          ...new Map(
+            products.map((row) => {
+              const id = row.id.replace(/^drafts\./, "");
+              return [id, { value: id, label: row.name }] as const;
+            }),
+          ).values(),
+        ]}
       />
     </>
   );

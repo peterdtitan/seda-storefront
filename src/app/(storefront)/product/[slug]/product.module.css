@@ -216,6 +216,11 @@
   white-space: pre-line;
 }
 
+.tabNote {
+  margin: 12px 0 0;
+  white-space: normal;
+}
+
 /* --- research band --- */
 
 .research {

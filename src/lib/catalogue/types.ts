@@ -126,20 +126,29 @@ export type ContactInput = {
   shippingCopy: string;
 };
 
-/** One size in the size guide. Each measurement is free text so a range ("76–81")
- * or a blank (no inseam for a top) can be written as it is. */
-export type SizeGuideRowInput = {
+/** One row of a size chart. Cells line up with the chart's columns; every cell is
+ * free text, so "UK 8–24+", "Adjustable" and "42" are all written as they are. */
+export type SizeChartRowInput = { key: string; cells: string[] };
+
+/**
+ * One garment's chart. Columns are the chart's own, so a trousers chart (Size, Waist,
+ * Hip, Length) and a shirt chart laid out the other way round (Measurement, S, L) are
+ * both just a header row and some rows.
+ */
+export type SizeChartInput = {
   key: string;
-  size: string;
-  chest: string;
-  waist: string;
-  hips: string;
-  inseam: string;
+  title: string;
+  /** Product ids the chart is for: their pages link straight to it. */
+  products: string[];
+  columns: string[];
+  rows: SizeChartRowInput[];
+  /** One fit note per line. */
+  notes: string;
 };
 
 export type SizeGuideInput = {
   sizeGuideIntro: string;
-  sizeGuideRows: SizeGuideRowInput[];
+  sizeCharts: SizeChartInput[];
 };
 
 /** Which block of the site-copy singleton a save is touching. Each one patches only

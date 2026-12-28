@@ -7,6 +7,7 @@ import { canWriteToSanity, writeClient } from "@/sanity/lib/writeClient";
 
 import { SITE_COPY_ID } from "./ids";
 import { newKey } from "./keys";
+import { noteLines } from "./validate";
 import type {
   AnnouncementInput,
   CategoryInput,
@@ -520,18 +521,36 @@ export async function saveLookbookCopy(input: LookbookInput) {
 export async function saveSizeGuide(input: SizeGuideInput) {
   return commit(
     () =>
-      patchCopy({
-        sizeGuideIntro: input.sizeGuideIntro.trim(),
-        sizeGuideRows: input.sizeGuideRows.map((row) => ({
-          _type: "sizeGuideRow",
-          _key: row.key,
-          size: row.size.trim(),
-          chest: row.chest.trim(),
-          waist: row.waist.trim(),
-          hips: row.hips.trim(),
-          inseam: row.inseam.trim(),
-        })),
-      }),
+      patchCopy(
+        {
+          sizeGuideIntro: input.sizeGuideIntro.trim(),
+          sizeCharts: input.sizeCharts.map((chart) => ({
+            _type: "sizeChart",
+            _key: chart.key,
+            title: chart.title.trim(),
+            // Weak, so a product can still be deleted while a chart mentions it.
+            products: [...new Set(chart.products.map((id) => id.replace(/^drafts\./, "")))].map(
+              (id) => ({
+                _type: "reference",
+                _key: id.replace(/[^a-zA-Z0-9_-]/g, ""),
+                _ref: id,
+                _weak: true,
+              }),
+            ),
+            columns: chart.columns.map((column) => column.trim()),
+            rows: chart.rows.map((row) => ({
+              _type: "sizeChartRow",
+              _key: row.key,
+              // Squared to the header, so a column added or removed never leaves a
+              // row a cell short or long.
+              cells: chart.columns.map((_, i) => (row.cells[i] ?? "").trim()),
+            })),
+            notes: noteLines(chart.notes),
+          })),
+        },
+        // The first version of the guide kept one table here; nothing reads it now.
+        ["sizeGuideRows"],
+      ),
     "The size guide is updated.",
   );
 }

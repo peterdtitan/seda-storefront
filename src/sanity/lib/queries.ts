@@ -46,7 +46,7 @@ export const FOOTER_QUERY = groq`{
 
 export const SIZE_GUIDE_QUERY = groq`*[_id == "siteCopy"][0]{
   sizeGuideIntro,
-  sizeGuideRows[]{ _key, size, chest, waist, hips, inseam }
+  sizeCharts[]{ _key, title, columns, rows[]{ _key, cells }, notes }
 }`;
 
 /** The announcement bar, fetched with the layout so it costs no extra round trip. */
@@ -98,6 +98,7 @@ export const PRODUCT_QUERY = groq`{
     "slug": slug.current,
     priceKobo,
     sizing,
+    "sizeChart": *[_id == "siteCopy"][0].sizeCharts[$slug in products[]->slug.current][0].title,
     description,
     details,
     care,

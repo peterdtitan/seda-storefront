@@ -1,3 +1,5 @@
+import { chartAnchor } from "@/lib/sizeGuide";
+
 import { isSizing, sizeLabel, sizesFor } from "./sizes";
 import type {
   AnnouncementInput,
@@ -278,32 +280,72 @@ export function validateContact(input: ContactInput): Errors {
   return errors;
 }
 
-/** A guide can be saved empty (the page then asks people to write in), but every row
- * that exists needs a size and at least one measurement. */
+/** Limits that keep a chart readable on a phone, and the singleton small. */
+export const SIZE_CHART_LIMITS = {
+  charts: 10,
+  columns: 8,
+  rows: 12,
+  cell: 40,
+  notes: 8,
+  note: 240,
+};
+
+/** Splits the form's one-note-per-line text into the list Sanity stores. */
+export function noteLines(notes: string): string[] {
+  return notes
+    .split("\n")
+    .map((line) => line.replace(/^[-•*]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+/** The guide can be saved with no charts (the page then asks people to write in), but
+ * a chart that exists needs a name, a header and at least one filled row. */
 export function validateSizeGuide(input: SizeGuideInput): Errors {
   const errors: Errors = {};
+  const L = SIZE_CHART_LIMITS;
 
   if (input.sizeGuideIntro.trim().length > 1200) {
     errors.sizeGuideIntro = "The introduction is over 1200 characters.";
   }
-  if (input.sizeGuideRows.length > 12) errors.sizeGuideRows = "Twelve sizes at most.";
+  if (input.sizeCharts.length > L.charts) errors.sizeCharts = `${L.charts} charts at most.`;
 
-  const seen = new Set<string>();
-  input.sizeGuideRows.forEach((row, index) => {
-    text(errors, `sizeGuideRows.${index}.size`, row.size, "The size", 20);
-    const name = row.size.trim().toLowerCase();
-    if (name && seen.has(name))
-      errors[`sizeGuideRows.${index}.size`] = "That size is already listed.";
-    seen.add(name);
-
-    const cells = [row.chest, row.waist, row.hips, row.inseam];
-    if (cells.every((cell) => !cell.trim())) {
-      errors[`sizeGuideRows.${index}.chest`] = "Add at least one measurement for this size.";
+  // The name becomes the chart's #anchor, which product pages link to, so two charts
+  // cannot share one.
+  const anchors = new Set<string>();
+  input.sizeCharts.forEach((chart, c) => {
+    const at = `sizeCharts.${c}`;
+    text(errors, `${at}.title`, chart.title, "The chart's name", 80);
+    const anchor = chartAnchor(chart.title);
+    if (chart.title.trim() && !anchor) {
+      errors[`${at}.title`] = "Use letters or numbers in the name.";
+    } else if (anchor && anchors.has(anchor)) {
+      errors[`${at}.title`] = "Another chart already has this name.";
     }
-    for (const field of ["chest", "waist", "hips", "inseam"] as const) {
-      if (row[field].trim().length > 24) {
-        errors[`sizeGuideRows.${index}.${field}`] = "Keep it under 24 characters, like 76–81.";
+    anchors.add(anchor);
+
+    if (chart.columns.length < 2) errors[`${at}.columns`] = "A chart needs at least two columns.";
+    else if (chart.columns.length > L.columns)
+      errors[`${at}.columns`] = `${L.columns} columns at most.`;
+    chart.columns.forEach((column, i) => {
+      if (!column.trim()) errors[`${at}.columns.${i}`] = "Name this column.";
+      else if (column.trim().length > L.cell) errors[`${at}.columns.${i}`] = "Too long.";
+    });
+
+    if (chart.rows.length === 0) errors[`${at}.rows`] = "Add at least one row.";
+    else if (chart.rows.length > L.rows) errors[`${at}.rows`] = `${L.rows} rows at most.`;
+    chart.rows.forEach((row, r) => {
+      if (!(row.cells[0] ?? "").trim()) {
+        errors[`${at}.rows.${r}.0`] = "The first cell names the row.";
       }
+      row.cells.forEach((cell, i) => {
+        if (cell.trim().length > L.cell) errors[`${at}.rows.${r}.${i}`] = "Too long.";
+      });
+    });
+
+    const notes = noteLines(chart.notes);
+    if (notes.length > L.notes) errors[`${at}.notes`] = `${L.notes} fit notes at most.`;
+    else if (notes.some((note) => note.length > L.note)) {
+      errors[`${at}.notes`] = `Keep each note under ${L.note} characters.`;
     }
   });
 

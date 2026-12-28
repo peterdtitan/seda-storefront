@@ -584,3 +584,51 @@
   gap: 8px 20px;
   margin-top: 4px;
 }
+
+/* ---------- size charts ---------- */
+
+/* The grid scrolls inside itself on a phone rather than widening the form. */
+.chartWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.chartTable {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.chartTable th,
+.chartTable td {
+  padding: 3px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.chartInput {
+  width: 100%;
+  min-width: 96px;
+  min-height: 40px;
+  padding: 6px 8px;
+  font: var(--type-body-sm);
+  color: var(--text-body);
+  background: var(--surface-page);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+}
+
+thead .chartInput {
+  font-weight: 500;
+  background: var(--surface-sunken);
+}
+
+.chartInput[aria-invalid="true"] {
+  border-color: var(--status-danger);
+}
+
+.chartActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}

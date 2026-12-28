@@ -1,0 +1,22 @@
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+
+.jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font: var(--type-body-sm);
+}
+
+/* Lands below the header when reached from a product page's link. */
+.chart {
+  scroll-margin-top: 96px;
+}
+
+.chart + .chart {
+  margin-top: 8px;
+}

@@ -18,6 +18,8 @@ import { ProductDetail } from "./ProductDetail";
 import s from "./product.module.css";
 
 type FullProduct = Product & {
+  sizing?: string | null;
+  sizeChart?: string | null;
   description: string;
   details: string;
   care: string;
