@@ -101,6 +101,27 @@
   margin-top: 22px;
 }
 
+.sizeHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sizeHead .fieldLabel {
+  margin-bottom: 0;
+}
+
+.sizeGuideLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font: var(--type-body-sm);
+  color: var(--text-link);
+  border-bottom-color: currentColor;
+}
+
 .buy {
   display: flex;
   gap: var(--space-3);

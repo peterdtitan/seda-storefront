@@ -8,33 +8,46 @@ import { BrandBody } from "@/components/ui/Text";
 
 import s from "./Footer.module.css";
 
-const COLUMNS = [
-  {
+export type FooterCopy = {
+  tagline: string | null;
+  categories: { title: string; slug: string }[] | null;
+};
+
+type Column = { heading: string; items: { label: string; href: string }[] };
+
+const STUDIO_COLUMN: Column = {
+  heading: "Studio",
+  items: [
+    { label: "Our Story", href: "/story" },
+    { label: "Process", href: "/story#process" },
+    { label: "Stockist enquiries", href: "/contact" },
+  ],
+};
+
+const HELP_COLUMN: Column = {
+  heading: "Help",
+  items: [
+    { label: "Size guide", href: "/size-guide" },
+    { label: "Shipping", href: "/shipping" },
+    { label: "Returns", href: "/returns" },
+    { label: "Contact", href: "/contact" },
+  ],
+};
+
+/** Each category with pieces in it links to its shelf; the whole shop is always last.
+ * If the CMS cannot be reached, the column is just the shop. */
+function shopColumn(categories: FooterCopy["categories"]): Column {
+  return {
     heading: "Shop",
     items: [
-      { label: "Bottoms", href: "/shop?category=bottoms" },
-      { label: "Tops", href: "/shop?category=tops" },
-      { label: "Sets", href: "/shop?category=sets" },
-      { label: "Outerwear", href: "/shop?category=outerwear" },
+      ...(categories ?? []).map((category) => ({
+        label: category.title,
+        href: `/shop?category=${encodeURIComponent(category.slug)}`,
+      })),
+      { label: "Shop all", href: "/shop" },
     ],
-  },
-  {
-    heading: "Studio",
-    items: [
-      { label: "Our Story", href: "/story" },
-      { label: "Process", href: "/story#process" },
-      { label: "Stockists", href: "/contact" },
-    ],
-  },
-  {
-    heading: "Help",
-    items: [
-      { label: "Shipping", href: "/shipping" },
-      { label: "Returns", href: "/returns" },
-      { label: "Size guide", href: "/contact" },
-    ],
-  },
-];
+  };
+}
 
 const LEGAL = [
   { label: "Shipping", href: "/shipping" },
@@ -44,7 +57,14 @@ const LEGAL = [
   { label: "Cookies", href: "/cookies" },
 ];
 
-export function Footer({ tagline }: { tagline: string }) {
+export function Footer({
+  tagline,
+  categories,
+}: {
+  tagline: string;
+  categories: FooterCopy["categories"];
+}) {
+  const columns = [shopColumn(categories), STUDIO_COLUMN, HELP_COLUMN];
   return (
     <footer className={s.footer} data-theme="ink">
       <div className={s.top}>
@@ -56,7 +76,7 @@ export function Footer({ tagline }: { tagline: string }) {
         </div>
 
         <div className={s.columns}>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <div key={column.heading} className={s.column}>
               <h2>{column.heading}</h2>
               <div className={s.columnItems}>

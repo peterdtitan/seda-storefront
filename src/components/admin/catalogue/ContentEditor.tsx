@@ -1,13 +1,19 @@
 "use client";
 
 import { newKey } from "@/lib/catalogue/keys";
-import type { CopyInput, ProcessStepInput, ValueInput } from "@/lib/catalogue/types";
+import type {
+  CopyInput,
+  ProcessStepInput,
+  SizeGuideRowInput,
+  ValueInput,
+} from "@/lib/catalogue/types";
 import {
   validateAnnouncement,
   validateContact,
   validateHome,
   validateLookbook,
   validateShop,
+  validateSizeGuide,
   validateStory,
 } from "@/lib/catalogue/validate";
 
@@ -17,6 +23,7 @@ import {
   saveHome,
   saveLookbookCopy,
   saveShop,
+  saveSizeGuide,
   saveStory,
 } from "@/app/admin/(shell)/catalogue/actions";
 import s from "./catalogue.module.css";
@@ -28,7 +35,7 @@ import { useSection } from "./useSection";
 /**
  * Everything on the storefront that is words or a photograph rather than a garment.
  *
- * Six independent forms over one Sanity document. They are separate because they are
+ * Seven independent forms over one Sanity document. They are separate because they are
  * used at different moments: the announcement bar changes with a drop, the story page
  * changes once a year, and neither should have to be re-saved to change the other.
  */
@@ -48,6 +55,7 @@ export function ContentEditor({
       <Lookbook initial={initial.lookbook} />
       <Story initial={initial.story} />
       <Contact initial={initial.contact} />
+      <SizeGuide initial={initial.sizeGuide} />
     </>
   );
 }
@@ -625,6 +633,115 @@ function Contact({ initial }: { initial: CopyInput["contact"] }) {
           onRemove={input.contactImage ? () => patch({ contactImage: null }) : undefined}
         />
       </div>
+    </SectionShell>
+  );
+}
+
+/* ---------- size guide ---------- */
+
+const MEASUREMENTS = [
+  { field: "chest", label: "Chest" },
+  { field: "waist", label: "Waist" },
+  { field: "hips", label: "Hips" },
+  { field: "inseam", label: "Inseam" },
+] as const;
+
+function blankRow(size = ""): SizeGuideRowInput {
+  return { key: newKey(), size, chest: "", waist: "", hips: "", inseam: "" };
+}
+
+function SizeGuide({ initial }: { initial: CopyInput["sizeGuide"] }) {
+  const form = useSection(initial, validateSizeGuide, saveSizeGuide);
+  const { input, patch, errors } = form;
+  const rows = input.sizeGuideRows;
+
+  function setRow(index: number, next: Partial<SizeGuideRowInput>) {
+    patch({ sizeGuideRows: rows.map((row, at) => (at === index ? { ...row, ...next } : row)) });
+  }
+
+  return (
+    <SectionShell
+      title="Size guide"
+      note="The table on the Size guide page, in centimetres. Until a row is added, the page asks shoppers to write in with their measurements instead."
+      state={form.state}
+      pending={form.pending}
+      dirty={form.dirty}
+      onSave={form.submit}
+    >
+      <div className={s.grid}>
+        <TextArea
+          label="Introduction"
+          wide
+          hint="How the pieces are cut, and whether these are body or garment measurements."
+          value={input.sizeGuideIntro}
+          error={errors.sizeGuideIntro}
+          onChange={(sizeGuideIntro) => patch({ sizeGuideIntro })}
+        />
+      </div>
+
+      <div className={s.rowHead} style={{ marginTop: 18 }}>
+        <h3 className={s.rowTitle}>Measurements (cm)</h3>
+        <div style={{ display: "flex", gap: 8 }}>
+          {rows.length === 0 && (
+            <button
+              type="button"
+              className={s.small}
+              onClick={() => patch({ sizeGuideRows: ["S", "M", "L", "XL"].map(blankRow) })}
+            >
+              Start with S to XL
+            </button>
+          )}
+          <button
+            type="button"
+            className={s.small}
+            disabled={rows.length >= 12}
+            onClick={() => patch({ sizeGuideRows: [...rows, blankRow()] })}
+          >
+            Add a size
+          </button>
+        </div>
+      </div>
+      {errors.sizeGuideRows && (
+        <span className={s.error} role="alert">
+          {errors.sizeGuideRows}
+        </span>
+      )}
+
+      {rows.map((row, index) => (
+        <div key={row.key} className={s.rowCard}>
+          <div className={s.rowHead}>
+            <p className={s.rowTitle}>{row.size || `Size ${index + 1}`}</p>
+            <button
+              type="button"
+              className={`${s.small} ${s.danger}`}
+              onClick={() => patch({ sizeGuideRows: rows.filter((_, at) => at !== index) })}
+            >
+              Remove
+            </button>
+          </div>
+          <div className={s.grid}>
+            <TextField
+              label="Size"
+              required
+              maxLength={20}
+              value={row.size}
+              error={errors[`sizeGuideRows.${index}.size`]}
+              onChange={(size) => setRow(index, { size })}
+            />
+            {MEASUREMENTS.map(({ field, label }) => (
+              <TextField
+                key={field}
+                label={`${label} (cm)`}
+                placeholder="e.g. 76–81"
+                maxLength={24}
+                value={row[field]}
+                error={errors[`sizeGuideRows.${index}.${field}`]}
+                onChange={(value) => setRow(index, { [field]: value })}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </SectionShell>
   );
 }

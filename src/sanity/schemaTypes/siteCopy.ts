@@ -16,6 +16,7 @@ export const siteCopy = defineType({
     { name: "story", title: "Our story" },
     { name: "lookbook", title: "Lookbook" },
     { name: "contact", title: "Contact" },
+    { name: "sizeGuide", title: "Size guide" },
   ],
   fields: [
     defineField({
@@ -279,6 +280,51 @@ export const siteCopy = defineType({
       rows: 3,
       group: "contact",
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "sizeGuideIntro",
+      title: "Size guide introduction",
+      description:
+        "Fit notes above the table: how the pieces are cut, and whether the numbers are body or garment measurements.",
+      type: "text",
+      rows: 4,
+      group: "sizeGuide",
+      validation: (rule) => rule.max(1200),
+    }),
+    defineField({
+      name: "sizeGuideRows",
+      title: "Measurements (cm)",
+      description:
+        "One row per size. Write a range as 76–81. Leave a measurement empty where it does not apply.",
+      type: "array",
+      group: "sizeGuide",
+      validation: (rule) => rule.max(12),
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "sizeGuideRow",
+          fields: [
+            defineField({
+              name: "size",
+              type: "string",
+              validation: (rule) => rule.required().max(20),
+            }),
+            defineField({ name: "chest", type: "string", validation: (rule) => rule.max(24) }),
+            defineField({ name: "waist", type: "string", validation: (rule) => rule.max(24) }),
+            defineField({ name: "hips", type: "string", validation: (rule) => rule.max(24) }),
+            defineField({ name: "inseam", type: "string", validation: (rule) => rule.max(24) }),
+          ],
+          preview: {
+            select: { title: "size", chest: "chest", waist: "waist" },
+            prepare: ({ title, chest, waist }) => ({
+              title,
+              subtitle: [chest && `chest ${chest}`, waist && `waist ${waist}`]
+                .filter(Boolean)
+                .join(" · "),
+            }),
+          },
+        }),
+      ],
     }),
   ],
   preview: { prepare: () => ({ title: "Site copy" }) },

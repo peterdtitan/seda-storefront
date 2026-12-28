@@ -10,21 +10,26 @@ export function LegalPage({
   title,
   path,
   intro,
+  eyebrow = "Policies",
+  dated = true,
   children,
 }: {
   title: string;
   path: string;
   intro: ReactNode;
+  eyebrow?: string;
+  /** Policies show when they last changed; a help page does not need to. */
+  dated?: boolean;
   children: ReactNode;
 }) {
   return (
     <article className={s.page}>
       <header className={s.header}>
-        <Eyebrow>Policies</Eyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <Display as="h1" className={s.title}>
           {title}
         </Display>
-        <p className={s.updated}>Last updated {POLICY.updated}</p>
+        {dated && <p className={s.updated}>Last updated {POLICY.updated}</p>}
         <div className={s.intro}>{intro}</div>
       </header>
 

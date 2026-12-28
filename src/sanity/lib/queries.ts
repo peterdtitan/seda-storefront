@@ -35,7 +35,19 @@ export const SITE_COPY_QUERY = groq`*[_id == "siteCopy"][0]{
   shippingCopy
 }`;
 
-export const FOOTER_QUERY = groq`*[_id == "siteCopy"][0]{ tagline }`;
+/** The tagline, and only the categories that have something in them: a footer link to
+ * an empty shelf reads as a broken link. */
+export const FOOTER_QUERY = groq`{
+  "tagline": *[_id == "siteCopy"][0].tagline,
+  "categories": *[_type == "category"
+    && count(*[_type == "product" && active && references(^._id)]) > 0]
+    | order(order asc){ title, "slug": slug.current }
+}`;
+
+export const SIZE_GUIDE_QUERY = groq`*[_id == "siteCopy"][0]{
+  sizeGuideIntro,
+  sizeGuideRows[]{ _key, size, chest, waist, hips, inseam }
+}`;
 
 /** The announcement bar, fetched with the layout so it costs no extra round trip. */
 export const ANNOUNCEMENT_QUERY = groq`*[_id == "siteCopy"][0].announcement{

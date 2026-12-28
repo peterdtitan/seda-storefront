@@ -126,9 +126,26 @@ export type ContactInput = {
   shippingCopy: string;
 };
 
+/** One size in the size guide. Each measurement is free text so a range ("76–81")
+ * or a blank (no inseam for a top) can be written as it is. */
+export type SizeGuideRowInput = {
+  key: string;
+  size: string;
+  chest: string;
+  waist: string;
+  hips: string;
+  inseam: string;
+};
+
+export type SizeGuideInput = {
+  sizeGuideIntro: string;
+  sizeGuideRows: SizeGuideRowInput[];
+};
+
 /** Which block of the site-copy singleton a save is touching. Each one patches only
  * its own fields, so two people editing different sections do not fight. */
-export type CopySection = "announcement" | "home" | "shop" | "story" | "lookbook" | "contact";
+export type CopySection =
+  "announcement" | "home" | "shop" | "story" | "lookbook" | "contact" | "sizeGuide";
 
 export type CopyInput = {
   announcement: AnnouncementInput;
@@ -137,6 +154,7 @@ export type CopyInput = {
   story: StoryInput;
   lookbook: LookbookInput;
   contact: ContactInput;
+  sizeGuide: SizeGuideInput;
 };
 
 /** Field path -> message. "colourways.0.swatch" addresses a nested row so the form can

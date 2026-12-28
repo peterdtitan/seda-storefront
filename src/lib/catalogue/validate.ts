@@ -10,6 +10,7 @@ import type {
   LookbookInput,
   ProductInput,
   ShopInput,
+  SizeGuideInput,
   StoryInput,
 } from "./types";
 
@@ -273,6 +274,38 @@ export function validateContact(input: ContactInput): Errors {
   text(errors, "studio", input.studio, "The studio line");
   text(errors, "shippingCopy", input.shippingCopy, "The shipping copy");
   if (input.contactImage) image(errors, "contactImage", input.contactImage, "The contact image");
+
+  return errors;
+}
+
+/** A guide can be saved empty (the page then asks people to write in), but every row
+ * that exists needs a size and at least one measurement. */
+export function validateSizeGuide(input: SizeGuideInput): Errors {
+  const errors: Errors = {};
+
+  if (input.sizeGuideIntro.trim().length > 1200) {
+    errors.sizeGuideIntro = "The introduction is over 1200 characters.";
+  }
+  if (input.sizeGuideRows.length > 12) errors.sizeGuideRows = "Twelve sizes at most.";
+
+  const seen = new Set<string>();
+  input.sizeGuideRows.forEach((row, index) => {
+    text(errors, `sizeGuideRows.${index}.size`, row.size, "The size", 20);
+    const name = row.size.trim().toLowerCase();
+    if (name && seen.has(name))
+      errors[`sizeGuideRows.${index}.size`] = "That size is already listed.";
+    seen.add(name);
+
+    const cells = [row.chest, row.waist, row.hips, row.inseam];
+    if (cells.every((cell) => !cell.trim())) {
+      errors[`sizeGuideRows.${index}.chest`] = "Add at least one measurement for this size.";
+    }
+    for (const field of ["chest", "waist", "hips", "inseam"] as const) {
+      if (row[field].trim().length > 24) {
+        errors[`sizeGuideRows.${index}.${field}`] = "Keep it under 24 characters, like 76–81.";
+      }
+    }
+  });
 
   return errors;
 }

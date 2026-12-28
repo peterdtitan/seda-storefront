@@ -305,6 +305,17 @@ const COPY_DOC = groq`*[_id == $id][0]{
     "studio": coalesce(studio, ""),
     "contactImage": contactImage ${IMAGE},
     "shippingCopy": coalesce(shippingCopy, "")
+  },
+  "sizeGuide": {
+    "sizeGuideIntro": coalesce(sizeGuideIntro, ""),
+    "sizeGuideRows": sizeGuideRows[]{
+      "key": _key,
+      "size": coalesce(size, ""),
+      "chest": coalesce(chest, ""),
+      "waist": coalesce(waist, ""),
+      "hips": coalesce(hips, ""),
+      "inseam": coalesce(inseam, "")
+    }
   }
 }`;
 
@@ -346,6 +357,10 @@ export async function loadCopy(): Promise<Loaded<CopyInput>> {
       contact: {
         ...doc.contact,
         contactImage: doc.contact.contactImage?.assetId ? doc.contact.contactImage : null,
+      },
+      sizeGuide: {
+        sizeGuideIntro: doc.sizeGuide.sizeGuideIntro,
+        sizeGuideRows: doc.sizeGuide.sizeGuideRows ?? [],
       },
     },
   };
@@ -393,5 +408,6 @@ function emptyCopy(): CopyInput {
       contactImage: null,
       shippingCopy: "",
     },
+    sizeGuide: { sizeGuideIntro: "", sizeGuideRows: [] },
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -214,7 +215,14 @@ export function ProductDetail({
           </div>
 
           <div className={s.sizeField}>
-            <UiLabel className={s.fieldLabel}>Size</UiLabel>
+            <div className={s.sizeHead}>
+              <UiLabel className={s.fieldLabel}>Size</UiLabel>
+              {!oneSize && (
+                <Link href="/size-guide" className={s.sizeGuideLink}>
+                  Size guide
+                </Link>
+              )}
+            </div>
             {oneSize ? (
               <p className={s.oneSize}>One size</p>
             ) : (

@@ -18,6 +18,7 @@ import type {
   ProductInput,
   SaveResult,
   ShopInput,
+  SizeGuideInput,
   StoryInput,
 } from "./types";
 
@@ -513,6 +514,25 @@ export async function saveLookbookCopy(input: LookbookInput) {
         lookbookIntro: input.lookbookIntro,
       }),
     "The lookbook text is updated.",
+  );
+}
+
+export async function saveSizeGuide(input: SizeGuideInput) {
+  return commit(
+    () =>
+      patchCopy({
+        sizeGuideIntro: input.sizeGuideIntro.trim(),
+        sizeGuideRows: input.sizeGuideRows.map((row) => ({
+          _type: "sizeGuideRow",
+          _key: row.key,
+          size: row.size.trim(),
+          chest: row.chest.trim(),
+          waist: row.waist.trim(),
+          hips: row.hips.trim(),
+          inseam: row.inseam.trim(),
+        })),
+      }),
+    "The size guide is updated.",
   );
 }
 

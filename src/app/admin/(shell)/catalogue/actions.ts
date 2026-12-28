@@ -20,12 +20,14 @@ import type {
   ProductInput,
   SaveResult,
   ShopInput,
+  SizeGuideInput,
   StoryInput,
 } from "@/lib/catalogue/types";
 import {
   validateAnnouncement,
   validateCategory,
   validateContact,
+  validateSizeGuide,
   validateHome,
   validateLook,
   validateLookbook,
@@ -276,6 +278,17 @@ export async function saveContact(input: ContactInput): Promise<EditorState> {
   if (hasErrors(errors)) return invalid(errors);
 
   const result = await write.saveContact(input);
+  if (result.ok) afterCopyChange();
+  return settled(result);
+}
+
+export async function saveSizeGuide(input: SizeGuideInput): Promise<EditorState> {
+  await requirePermission("catalogue.write");
+
+  const errors = validateSizeGuide(input);
+  if (hasErrors(errors)) return invalid(errors);
+
+  const result = await write.saveSizeGuide(input);
   if (result.ok) afterCopyChange();
   return settled(result);
 }
