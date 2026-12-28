@@ -179,7 +179,9 @@ export default async function OrderDetailPage({
             </div>
             <div className={s.totalRow}>
               <dt>Delivery</dt>
-              <dd>{order.deliveryKobo === 0 ? "Free" : formatNaira(order.deliveryKobo)}</dd>
+              <dd>
+                {order.deliveryKobo === 0 ? "Billed separately" : formatNaira(order.deliveryKobo)}
+              </dd>
             </div>
             <div className={s.totalRow} data-grand="true">
               <dt>Total</dt>

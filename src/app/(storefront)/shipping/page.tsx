@@ -6,7 +6,8 @@ import { POLICY } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Shipping",
-  description: "Free delivery in Lagos. Delivery across Nigeria and abroad, quoted by email.",
+  description:
+    "Delivery in Lagos, across Nigeria and abroad. The fee is confirmed after checkout and billed separately.",
   alternates: { canonical: "/shipping" },
 };
 
@@ -17,8 +18,9 @@ export default function ShippingPage() {
       path="/shipping"
       intro={
         <p>
-          Delivery in Lagos is free. We deliver across Nigeria and abroad too: for those orders we
-          email you the delivery fee for your address after you order, before anything is sent.
+          We deliver within Lagos, across Nigeria and abroad. Delivery is not charged at checkout:
+          we confirm the fee for your address after you order and bill it separately, before
+          anything is sent.
         </p>
       }
     >
@@ -33,18 +35,18 @@ export default function ShippingPage() {
         </thead>
         <tbody>
           <tr>
-            <td>Lagos</td>
+            <td>Within Lagos</td>
+            <td>Confirmed after checkout, billed separately</td>
             <td>{POLICY.delivery.lagos}</td>
-            <td>We confirm the day by email</td>
           </tr>
           <tr>
             <td>Elsewhere in Nigeria</td>
-            <td>Quoted by email after you order</td>
+            <td>Confirmed after checkout, billed separately</td>
             <td>{POLICY.delivery.nationwide}</td>
           </tr>
           <tr>
             <td>International</td>
-            <td>Quoted by email after you order</td>
+            <td>Confirmed after checkout, billed separately</td>
             <td>{POLICY.delivery.international}</td>
           </tr>
         </tbody>
@@ -55,12 +57,16 @@ export default function ShippingPage() {
         tell you.
       </p>
 
-      <h2>Delivery outside Lagos</h2>
+      <h2>Delivery within and outside Lagos</h2>
       <p>
-        Checkout does not charge delivery. For an address outside Lagos, we email you within two
-        working days with the fee for your address and how to pay it. We send your order once it is
-        paid. If you would rather not go ahead, tell us and we will cancel the order and refund you
-        in full.
+        Within Lagos, delivery usually takes {POLICY.delivery.lagos}; elsewhere in Nigeria,{" "}
+        {POLICY.delivery.nationwide}; and internationally, {POLICY.delivery.international}.
+      </p>
+      <p>
+        Checkout does not charge delivery, wherever you are. After you order, we email you within
+        two working days with the delivery fee for your address and how to pay it; it is billed
+        separately from your order. We send your order once it is paid. If you would rather not go
+        ahead, tell us and we will cancel the order and refund you in full.
       </p>
 
       <h2>International orders</h2>

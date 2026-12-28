@@ -43,10 +43,10 @@ export default function TermsPage() {
 
       <h2>Prices and payment</h2>
       <p>
-        Prices are in Nigerian naira (₦) and are the prices you pay for the pieces. Delivery in
-        Lagos is free. Delivery elsewhere is quoted by email after you order, as set out in our{" "}
-        <Link href="/shipping">shipping policy</Link>, and nothing is sent until you have agreed to
-        it.
+        Prices are in Nigerian naira (₦) and are the prices you pay for the pieces. Delivery is not
+        included: the fee for your address is confirmed after checkout and billed separately, as set
+        out in our <Link href="/shipping">shipping policy</Link>, and nothing is sent until you have
+        agreed to it.
       </p>
       <p>
         Payment is taken by Paystack by card, bank transfer or the other methods it offers at

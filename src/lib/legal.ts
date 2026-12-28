@@ -20,9 +20,10 @@ export const POLICY = {
 
   returnDays: 7,
 
+  /** Usual delivery times. Every fee is confirmed after checkout and billed on its own. */
   delivery: {
-    lagos: "Free",
-    nationwide: "3–5 days",
+    lagos: "3–5 days",
+    nationwide: "5–7 days",
     international: "7–14 days",
   },
 

@@ -26,7 +26,8 @@ export type PricedCart =
     }
   | { ok: false; reason: "empty" | "unavailable" | "stock"; message: string };
 
-/** Lagos delivery is free and the bag page says so. */
+/** Delivery is not charged at checkout anywhere: the fee is confirmed afterwards and
+ * billed separately, and the bag, checkout and shipping page all say so. */
 const DELIVERY_KOBO = 0;
 
 /**

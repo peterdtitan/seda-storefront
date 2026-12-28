@@ -209,17 +209,18 @@ export function BagContents({ products }: { products: Product[] }) {
         </div>
         <div className={s.summaryRow}>
           <span>Delivery</span>
-          <span>Free — Lagos</span>
+          <span>Billed separately</span>
         </div>
         <p className={s.deliveryNote}>
-          Outside Lagos, we email you the delivery fee for your address after you order, before
-          anything is sent. <Link href="/shipping">Shipping details</Link>
+          Within and outside Lagos, the delivery fee for your address is confirmed after checkout
+          and billed separately, before anything is sent.{" "}
+          <Link href="/shipping">Shipping details</Link>
         </p>
 
         <Rule style={{ margin: "20px 0" }} />
 
         <div className={s.totalRow}>
-          <span>Total</span>
+          <span>Total before delivery</span>
           <span className="seda-tabular">{formatNaira(subtotalKobo)}</span>
         </div>
 

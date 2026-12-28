@@ -74,18 +74,19 @@ export default async function CheckoutPage() {
           <div className={s.row}>
             <span>Delivery</span>
             <span>
-              {priced.deliveryKobo === 0 ? "Free — Lagos" : formatNaira(priced.deliveryKobo)}
+              {priced.deliveryKobo === 0 ? "Billed separately" : formatNaira(priced.deliveryKobo)}
             </span>
           </div>
           <p className={s.deliveryNote}>
-            Outside Lagos, we email you the delivery fee for your address after you order. Nothing
-            is sent until you agree to it. <Link href="/shipping">Shipping details</Link>
+            Within and outside Lagos, we confirm the delivery fee for your address after checkout
+            and bill it separately. Nothing is sent until you agree to it.{" "}
+            <Link href="/shipping">Shipping details</Link>
           </p>
 
           <Rule style={{ margin: "20px 0" }} />
 
           <div className={s.total}>
-            <span>Total</span>
+            <span>Total before delivery</span>
             <span className="seda-tabular">{formatNaira(priced.totalKobo)}</span>
           </div>
         </aside>

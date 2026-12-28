@@ -44,7 +44,8 @@ function build(kind: EmailKind, order: CustomerOrder) {
       `<p style="margin:0 0 12px;">Thank you, ${who}. We have your order and we are getting it ready.</p>` +
       itemsTable(order.items) +
       `<p style="margin:12px 0 0;"><strong>Total paid: ${formatNaira(order.totalKobo)}</strong></p>` +
-      (where ? `<p style="margin:12px 0 0;">Delivering to ${where}.</p>` : "");
+      (where ? `<p style="margin:12px 0 0;">Delivering to ${where}.</p>` : "") +
+      `<p style="margin:12px 0 0;">Delivery is billed separately. We will email you the fee for your address and how to pay it before anything is sent.</p>`;
 
     return {
       subject: `We have your order · ${order.reference}`,
