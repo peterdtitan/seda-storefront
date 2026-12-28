@@ -52,3 +52,4 @@ next-env.d.ts
 
 # Build plans, roadmaps and working notes stay on the machine, never in the repo.
 /docs/
+.vscode/
